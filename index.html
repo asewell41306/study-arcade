@@ -2,8 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Toothless: Night Fury Feast 🐉</title>
   <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
     body {
       margin: 0;
       background: #0b0f19;
@@ -13,31 +19,138 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      height: 100vh;
+      height: 100dvh;
       overflow: hidden;
+      touch-action: none;
+    }
+    .top-bar {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 14px;
+    }
+    .title {
+      font-weight: 700;
+      font-size: 16px;
+      color: #38bdf8;
+    }
+    #muteBtn {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-size: 14px;
+      cursor: pointer;
     }
     canvas {
+      width: 95vw;
+      max-width: 520px;
+      height: auto;
+      max-height: 78dvh;
       border: 3px solid #38bdf8;
       border-radius: 14px;
       box-shadow: 0 0 35px rgba(56, 189, 248, 0.35);
       background: linear-gradient(to bottom, #090d16, #162238, #1e3a5f);
+      touch-action: none;
     }
     .controls {
-      margin-top: 10px;
-      font-size: 14px;
+      margin-top: 8px;
+      font-size: 13px;
       color: #94a3b8;
+      text-align: center;
+      padding: 0 10px;
     }
   </style>
 </head>
 <body>
+  <div class="top-bar">
+    <span class="title">🐉 Toothless's Fish Feast</span>
+    <button id="muteBtn">🔊 Sound: ON</button>
+  </div>
   <canvas id="gameCanvas" width="600" height="680"></canvas>
-  <div class="controls">⬅️ ➡️ Move Toothless &nbsp;|&nbsp; SPACE: Plasma Blast (Destroy Eels) &nbsp;|&nbsp; R: Restart</div>
+  <div class="controls">📱 Drag to Fly &bull; Tap to Plasma Blast &nbsp;|&nbsp; 💻 Arrows + Space</div>
 
   <script>
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
+    const muteBtn = document.getElementById("muteBtn");
 
-    // Game State
+    // --- Web Audio Synthesizer (Zero External Files) ---
+    let audioCtx = null;
+    let isMuted = false;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    muteBtn.addEventListener("click", () => {
+      initAudio();
+      isMuted = !isMuted;
+      muteBtn.textContent = isMuted ? "🔇 Sound: OFF" : "🔊 Sound: ON";
+    });
+
+    function playSound(type) {
+      if (isMuted) return;
+      initAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === "blast") {
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(750, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.22);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      } else if (type === "fish") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(360, now);
+        osc.frequency.exponentialRampToValueAtTime(640, now + 0.12);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } else if (type === "golden") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(587.33, now);
+        osc.frequency.setValueAtTime(880, now + 0.08);
+        osc.frequency.setValueAtTime(1174.66, now + 0.16);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.start(now);
+        osc.stop(now + 0.35);
+      } else if (type === "zap") {
+        osc.type = "square";
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(90, now + 0.18);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      } else if (type === "hurt") {
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.linearRampToValueAtTime(75, now + 0.35);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.start(now);
+        osc.stop(now + 0.35);
+      }
+    }
+
+    // --- Game State ---
     let score = 0;
     let highScore = localStorage.getItem("toothlessHighScore") || 0;
     let lives = 3;
@@ -45,11 +158,9 @@
     let frame = 0;
     let happyTimer = 0;
 
-    // Player (Toothless)
     const player = { x: 300, y: 585, speed: 7.5 };
     const keys = {};
 
-    // Entities
     let items = [];
     let blasts = [];
     let particles = [];
@@ -60,15 +171,13 @@
       twinkle: Math.random() * Math.PI * 2
     }));
 
-    window.addEventListener("keydown", e => {
-      keys[e.code] = true;
-      if (e.code === "Space" && !gameOver && blasts.length < 3) {
+    function fireBlast() {
+      if (!gameOver && blasts.length < 3) {
         blasts.push({ x: player.x, y: player.y - 45 });
         spawnParticles(player.x, player.y - 45, "#c084fc", 8);
+        playSound("blast");
       }
-      if (e.code === "KeyR" && gameOver) resetGame();
-    });
-    window.addEventListener("keyup", e => (keys[e.code] = false));
+    }
 
     function resetGame() {
       score = 0;
@@ -78,6 +187,53 @@
       particles = [];
       gameOver = false;
     }
+
+    // --- Keyboard Controls ---
+    window.addEventListener("keydown", e => {
+      initAudio();
+      keys[e.code] = true;
+      if (e.code === "Space") fireBlast();
+      if (e.code === "KeyR" && gameOver) resetGame();
+    });
+    window.addEventListener("keyup", e => (keys[e.code] = false));
+
+    // --- Mobile Touch Controls ---
+    let touchMoved = false;
+
+    function updatePlayerFromTouch(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const targetX = (clientX - rect.left) * scaleX;
+      player.x = Math.max(65, Math.min(canvas.width - 65, targetX));
+    }
+
+    canvas.addEventListener("touchstart", e => {
+      e.preventDefault();
+      initAudio();
+      touchMoved = false;
+      if (gameOver) {
+        resetGame();
+        return;
+      }
+      if (e.touches.length > 0) {
+        updatePlayerFromTouch(e.touches[0].clientX);
+      }
+    }, { passive: false });
+
+    canvas.addEventListener("touchmove", e => {
+      e.preventDefault();
+      touchMoved = true;
+      if (!gameOver && e.touches.length > 0) {
+        updatePlayerFromTouch(e.touches[0].clientX);
+      }
+    }, { passive: false });
+
+    canvas.addEventListener("touchend", e => {
+      e.preventDefault();
+      if (!gameOver && !touchMoved) {
+        fireBlast();
+      }
+    }, { passive: false });
 
     function spawnParticles(x, y, color, count) {
       for (let i = 0; i < count; i++) {
@@ -92,7 +248,6 @@
     }
 
     function drawBackground() {
-      // Twinkling Stars
       stars.forEach(s => {
         const alpha = 0.4 + 0.6 * Math.abs(Math.sin(frame * 0.03 + s.twinkle));
         ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
@@ -101,7 +256,6 @@
         ctx.fill();
       });
 
-      // Glowing Moon
       ctx.save();
       ctx.shadowColor = "#fef08a";
       ctx.shadowBlur = 25;
@@ -122,14 +276,13 @@
       ctx.fillStyle = "#161922";
       ctx.strokeStyle = "#2d3345";
       ctx.lineWidth = 2;
-      // Left Wing
       ctx.beginPath();
       ctx.moveTo(-25, 5);
       ctx.quadraticCurveTo(-85, -35 + wingFlap, -110, 10 + wingFlap);
       ctx.quadraticCurveTo(-70, 15, -25, 25);
       ctx.fill();
       ctx.stroke();
-      // Right Wing
+
       ctx.beginPath();
       ctx.moveTo(25, 5);
       ctx.quadraticCurveTo(85, -35 + wingFlap, 110, 10 + wingFlap);
@@ -137,7 +290,7 @@
       ctx.fill();
       ctx.stroke();
 
-      // Main Ear-Fins & Secondary Nub-Fins
+      // Ear-Fins
       ctx.fillStyle = "#1c202b";
       ctx.beginPath();
       ctx.moveTo(-32, -18); ctx.lineTo(-62, -62); ctx.lineTo(-14, -34); ctx.fill();
@@ -148,7 +301,7 @@
       ctx.beginPath();
       ctx.moveTo(20, -28); ctx.lineTo(28, -54); ctx.lineTo(6, -34); ctx.fill();
 
-      // Shaded Head Gradient
+      // Head Gradient
       const headGrad = ctx.createRadialGradient(0, -10, 10, 0, 0, 52);
       headGrad.addColorStop(0, "#33394b");
       headGrad.addColorStop(1, "#14171f");
@@ -165,7 +318,7 @@
         ctx.fill();
       });
 
-      // Glowing Emerald Eyes
+      // Emerald Eyes
       [-20, 20].forEach(ex => {
         ctx.save();
         ctx.shadowColor = "#4ade80";
@@ -176,14 +329,12 @@
         ctx.fill();
         ctx.restore();
 
-        // Dilated Pupils (wider when happy/eating!)
         const pupilWidth = happyTimer > 0 ? 10 : 6;
         ctx.fillStyle = "#090a0f";
         ctx.beginPath();
         ctx.ellipse(ex, -4, pupilWidth, 10, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Catchlight Sparkles
         ctx.fillStyle = "#ffffff";
         ctx.beginPath();
         ctx.arc(ex - 4, -8, 3, 0, Math.PI * 2);
@@ -191,7 +342,7 @@
         ctx.fill();
       });
 
-      // Nostrils & Cute Mouth
+      // Nostrils & Mouth
       ctx.fillStyle = "#0b0d12";
       ctx.beginPath();
       ctx.arc(-6, 10, 2, 0, Math.PI * 2);
@@ -232,7 +383,6 @@
         ctx.arc(10, -2, 2.5, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        // Slithering Eel
         const wave = Math.sin(frame * 0.2 + item.y * 0.05) * 4;
         ctx.strokeStyle = "#a855f7";
         ctx.lineWidth = 11;
@@ -260,7 +410,6 @@
         if (keys["ArrowLeft"] && player.x > 65) player.x -= player.speed;
         if (keys["ArrowRight"] && player.x < canvas.width - 65) player.x += player.speed;
 
-        // Spawn items (speed scales with score)
         const speedBonus = Math.min(score * 0.08, 4.5);
         if (Math.random() < 0.032) {
           const r = Math.random();
@@ -273,7 +422,6 @@
           });
         }
 
-        // Plasma Blasts
         for (let i = blasts.length - 1; i >= 0; i--) {
           const b = blasts[i];
           b.y -= 11;
@@ -288,18 +436,17 @@
           if (b.y < -20) blasts.splice(i, 1);
         }
 
-        // Items & Collisions
         for (let i = items.length - 1; i >= 0; i--) {
           const it = items[i];
           it.y += it.speed;
           drawItem(it);
 
-          // Check Plasma Blast hit on Eel
           let blasted = false;
           if (it.type === "eel") {
             for (let j = blasts.length - 1; j >= 0; j--) {
               if (Math.hypot(it.x - blasts[j].x, it.y - blasts[j].y) < 28) {
                 score += 2;
+                playSound("zap");
                 spawnParticles(it.x, it.y, "#c084fc", 15);
                 blasts.splice(j, 1);
                 items.splice(i, 1);
@@ -310,18 +457,20 @@
           }
           if (blasted) continue;
 
-          // Check Toothless catch
           if (Math.abs(it.x - player.x) < 48 && Math.abs(it.y - player.y) < 36) {
             if (it.type === "fish") {
               score += 1;
               happyTimer = 18;
+              playSound("fish");
               spawnParticles(it.x, it.y, "#fb923c", 10);
             } else if (it.type === "golden") {
               score += 5;
               happyTimer = 30;
+              playSound("golden");
               spawnParticles(it.x, it.y, "#facc15", 18);
             } else {
               lives--;
+              playSound("hurt");
               spawnParticles(it.x, it.y, "#ef4444", 18);
               if (lives <= 0) {
                 gameOver = true;
@@ -339,7 +488,6 @@
 
         drawToothless(player.x, player.y);
 
-        // HUD
         ctx.fillStyle = "#f8fafc";
         ctx.font = "bold 22px Segoe UI";
         ctx.fillText(`Fish: ${score}`, 20, 36);
@@ -350,7 +498,7 @@
         ctx.fillText("❤️".repeat(lives), canvas.width - 105, 36);
       } else {
         ctx.fillStyle = "#f8fafc";
-        ctx.font = "bold 34px Segoe UI";
+        ctx.font = "bold 32px Segoe UI";
         ctx.textAlign = "center";
         ctx.fillText("Toothless Ate Too Many Eels!", canvas.width / 2, 280);
         ctx.font = "24px Segoe UI";
@@ -358,11 +506,10 @@
         ctx.fillText(`Final Score: ${score}  |  Best: ${highScore}`, canvas.width / 2, 330);
         ctx.fillStyle = "#e2e8f0";
         ctx.font = "20px Segoe UI";
-        ctx.fillText("Press 'R' to Fly Again", canvas.width / 2, 390);
+        ctx.fillText("Tap Screen or Press 'R' to Fly Again", canvas.width / 2, 390);
         ctx.textAlign = "left";
       }
 
-      // Particles
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.x += p.vx;
