@@ -66,7 +66,6 @@
     }
     .study-btn:hover { opacity: 0.92; }
 
-    /* Game Grid */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
@@ -171,7 +170,6 @@
   </div>
 
   <script>
-    // Shared Study Coin Bank (Connects automatically with your games & future Study App!)
     const StudyBank = {
       getCoins: () => parseInt(localStorage.getItem("studyCoins") || "0", 10),
       setCoins: (val) => localStorage.setItem("studyCoins", Math.max(0, val)),
@@ -185,7 +183,6 @@
       }
     };
 
-    // Add or edit your franchise games right here!
     const GAMES = [
       {
         id: "toothless",
@@ -199,22 +196,22 @@
       },
       {
         id: "spiderverse",
-        franchise: "Spider-Verse (Coming Soon)",
+        franchise: "Spider-Verse",
         title: "Multiverse Web Swing",
-        desc: "Swing across Brooklyn skyscrapers, dodge anomalies, and collect glitch tokens.",
+        desc: "Swing across Brooklyn skyscrapers, dodge collider portals, and collect glitch tokens.",
         emoji: "🕷️",
         gradient: "linear-gradient(135deg, #450a0a, #991b1b, #1e1b4b)",
-        url: "#",
+        url: "./games/spiderverse/index.html",
         cost: 25
       },
       {
         id: "ghibli",
-        franchise: "Spirited Away (Coming Soon)",
+        franchise: "Spirited Away",
         title: "Bathhouse Spirit Rush",
-        desc: "Sort herbal bath tokens and guide soot sprites before the night train arrives.",
+        desc: "Guide your soot-sprite tray to catch herbal bath tokens and star candies.",
         emoji: "🏮",
         gradient: "linear-gradient(135deg, #064e3b, #047857, #78350f)",
-        url: "#",
+        url: "./games/ghibli/index.html",
         cost: 50
       }
     ];
@@ -254,7 +251,6 @@
         grid.appendChild(card);
       });
 
-      // Handle unlocking new games
       document.querySelectorAll(".locked-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           const id = btn.dataset.id;
@@ -270,7 +266,6 @@
       });
     }
 
-    // Test button so you can simulate earning coins from your future Study App
     document.getElementById("quickStudyBtn").addEventListener("click", () => {
       StudyBank.setCoins(StudyBank.getCoins() + 10);
       renderHub();
