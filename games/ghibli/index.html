@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bathhouse Spirit Rush</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0;
+      background: #061412;
+      color: #f8fafc;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100dvh;
+      overflow: hidden;
+      touch-action: none;
+    }
+    .game-wrapper {
+      position: relative;
+      width: 95vw;
+      max-width: 480px;
+      aspect-ratio: 3 / 4;
+      max-height: 86dvh;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 32px rgba(16, 185, 129, 0.35);
+      border: 2px solid rgba(251, 191, 36, 0.4);
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: linear-gradient(180deg, #071917 0%, #103832 55%, #271c15 100%);
+    }
+    .hud-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .pill {
+      background: rgba(10, 28, 25, 0.8);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #fef3c7;
+      text-decoration: none;
+    }
+    .hub-link {
+      pointer-events: auto;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .hub-link:hover {
+      background: rgba(20, 55, 48, 0.95);
+      border-color: #fbbf24;
+    }
+    .icon-btn {
+      pointer-events: auto;
+      background: rgba(10, 28, 25, 0.8);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      color: #fef3c7;
+      border-radius: 50%;
+      width: 34px;
+      height: 34px;
+      font-size: 15px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 20, 18, 0.85);
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      transition: opacity 0.25s ease;
+      z-index: 4;
+    }
+    .hidden { opacity: 0; pointer-events: none; }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      background: linear-gradient(90deg, #fcd34d, #34d399, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    p { margin: 0 0 20px; color: #d1fae5; font-size: 14px; line-height: 1.5; max-width: 310px; }
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .play-btn {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white;
+      border: none;
+      padding: 12px 28px;
+      font-size: 15px;
+      font-weight: 700;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
+    }
+    .secondary-btn {
+      background: rgba(15, 45, 40, 0.85);
+      color: #fef3c7;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      padding: 12px 22px;
+      font-size: 15px;
+      font-weight: 600;
+      border-radius: 999px;
+      text-decoration: none;
+    }
+    .stats-box {
+      background: rgba(15, 45, 40, 0.75);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      border-radius: 14px;
+      padding: 14px 22px;
+      margin-bottom: 20px;
+      width: 100%;
+      max-width: 280px;
+    }
+    .stat-row { display: flex; justify-content: space-between; margin: 6px 0; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="game-wrapper">
+    <canvas id="gameCanvas" width="600" height="800"></canvas>
+
+    <div class="hud-top">
+      <a href="../../index.html" class="pill hub-link">← Hub</a>
+      <div class="pill">
+        <span id="scoreDisplay">🏮 0</span>
+        <span id="comboDisplay" style="color:#fcd34d; display:none;">1x</span>
+      </div>
+      <div class="pill" id="livesDisplay">🍵🍵🍵</div>
+      <button class="icon-btn" id="muteBtn" title="Toggle Sound">🔊</button>
+    </div>
+
+    <div class="overlay" id="menuOverlay">
+      <h1 id="menuTitle">Bathhouse Spirit Rush</h1>
+      <p id="menuSubtitle">Guide your lantern tray to catch Herbal Bath Tokens & Star Candies, and dodge Stink Sludge!</p>
+      <div class="stats-box" id="statsBox" style="display:none;">
+        <div class="stat-row"><span>Tokens Served</span><strong id="finalScore">0</strong></div>
+        <div class="stat-row"><span>Best Streak</span><strong id="finalCombo">0x</strong></div>
+        <div class="stat-row"><span>High Score</span><strong id="highScoreText">0</strong></div>
+        <div class="stat-row" style="color:#facc15;"><span>Study Coins Banked</span><strong id="coinsText">0 🪙</strong></div>
+      </div>
+      <div class="btn-group">
+        <button class="play-btn" id="startBtn">Open Bathhouse</button>
+        <a href="../../index.html" class="secondary-btn" id="hubReturnBtn" style="display:none;">Back to Hub</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const menuOverlay = document.getElementById("menuOverlay");
+    const menuTitle = document.getElementById("menuTitle");
+    const menuSubtitle = document.getElementById("menuSubtitle");
+    const statsBox = document.getElementById("statsBox");
+    const startBtn = document.getElementById("startBtn");
+    const hubReturnBtn = document.getElementById("hubReturnBtn");
+    const muteBtn = document.getElementById("muteBtn");
+    const scoreDisplay = document.getElementById("scoreDisplay");
+    const comboDisplay = document.getElementById("comboDisplay");
+    const livesDisplay = document.getElementById("livesDisplay");
+
+    const StudyBridge = {
+      getCoins: () => parseInt(localStorage.getItem("studyCoins") || "0", 10),
+      addCoins: (amount) => {
+        const total = StudyBridge.getCoins() + amount;
+        localStorage.setItem("studyCoins", total);
+        return total;
+      }
+    };
+
+    let audioCtx = null;
+    let isMuted = false;
+
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    muteBtn.addEventListener("click", () => {
+      initAudio();
+      isMuted = !isMuted;
+      muteBtn.textContent = isMuted ? "🔇" : "🔊";
+    });
+
+    function playSound(type, pitch = 0) {
+      if (isMuted) return;
+      initAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === "token") {
+        osc.type = "sine";
+        const freq = 440 + Math.min(pitch * 30, 320);
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.5, now + 0.14);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.start(now); osc.stop(now + 0.14);
+      } else if (type === "star") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(659.25, now);
+        osc.frequency.setValueAtTime(987.77, now + 0.07);
+        osc.frequency.setValueAtTime(1318.5, now + 0.14);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.start(now); osc.stop(now + 0.3);
+      } else if (type === "sludge") {
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.linearRampToValueAtTime(60, now + 0.32);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        osc.start(now); osc.stop(now + 0.32);
+      }
+    }
+
+    let state = "MENU";
+    let score = 0;
+    let highScore = parseInt(localStorage.getItem("ghibliHighScore") || "0", 10);
+    let combo = 0;
+    let maxCombo = 0;
+    let lives = 3;
+    let frame = 0;
+    let shakeTimer = 0;
+
+    const player = { x: 300, y: 690, targetX: 300, tilt: 0 };
+    const keys = {};
+    let items = [];
+    let particles = [];
+    let popups = [];
+
+    const lanterns = Array.from({ length: 7 }, (_, i) => ({
+      x: 60 + i * 80,
+      y: 95 + (i % 2) * 35,
+      sway: Math.random() * Math.PI * 2
+    }));
+
+    function startGame() {
+      initAudio();
+      score = 0;
+      combo = 0;
+      maxCombo = 0;
+      lives = 3;
+      items = [];
+      particles = [];
+      popups = [];
+      player.x = 300;
+      player.targetX = 300;
+      state = "PLAYING";
+      menuOverlay.classList.add("hidden");
+      updateHUD();
+    }
+
+    startBtn.addEventListener("click", startGame);
+
+    function updateHUD() {
+      scoreDisplay.textContent = `🏮 ${score}`;
+      livesDisplay.textContent = "🍵".repeat(Math.max(0, lives));
+      if (combo >= 2) {
+        comboDisplay.style.display = "inline";
+        comboDisplay.textContent = `${combo}x`;
+      } else {
+        comboDisplay.style.display = "none";
+      }
+    }
+
+    window.addEventListener("keydown", e => {
+      keys[e.code] = true;
+      if (e.code === "Space" && state !== "PLAYING") startGame();
+    });
+    window.addEventListener("keyup", e => (keys[e.code] = false));
+
+    function setTargetFromTouch(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const x = (clientX - rect.left) * scaleX;
+      player.targetX = Math.max(60, Math.min(canvas.width - 60, x));
+    }
+
+    canvas.addEventListener("touchstart", e => {
+      e.preventDefault();
+      initAudio();
+      if (state === "PLAYING" && e.touches.length > 0) setTargetFromTouch(e.touches[0].clientX);
+    }, { passive: false });
+
+    canvas.addEventListener("touchmove", e => {
+      e.preventDefault();
+      if (state === "PLAYING" && e.touches.length > 0) setTargetFromTouch(e.touches[0].clientX);
+    }, { passive: false });
+
+    function spawnParticles(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 6.5,
+          vy: (Math.random() - 0.5) * 6.5,
+          life: 25,
+          maxLife: 25,
+          color
+        });
+      }
+    }
+
+    function spawnPopup(x, y, text, color) {
+      popups.push({ x, y, text, color, life: 34 });
+    }
+
+    function drawBathhouse() {
+      // Shoji Screen Wooden Lattice Background
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.06)";
+      ctx.lineWidth = 2;
+      for (let x = 75; x < canvas.width; x += 75) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+      }
+      for (let y = 100; y < canvas.height; y += 100) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+      }
+
+      // Hanging Glowing Paper Lanterns
+      lanterns.forEach(l => {
+        const offset = Math.sin(frame * 0.03 + l.sway) * 6;
+        ctx.strokeStyle = "#451a03";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(l.x, 0); ctx.lineTo(l.x + offset, l.y - 18); ctx.stroke();
+
+        ctx.save();
+        ctx.shadowColor = "#f59e0b";
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.ellipse(l.x + offset, l.y, 16, 22, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fef3c7";
+        ctx.beginPath();
+        ctx.ellipse(l.x + offset, l.y, 8, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Wooden Bathhouse Bridge Floor
+      ctx.fillStyle = "#451a03";
+      ctx.fillRect(0, 745, canvas.width, 55);
+      ctx.fillStyle = "#b45309";
+      ctx.fillRect(0, 740, canvas.width, 8);
+    }
+
+    function drawSpriteHelper(x, y, tilt) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(tilt);
+
+      // Cute Soot Sprite Carrier
+      ctx.fillStyle = "#090d16";
+      ctx.beginPath();
+      ctx.arc(0, 12, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Fuzzy Spikes
+      for (let a = 0; a < Math.PI * 2; a += 0.45) {
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 22, 12 + Math.sin(a) * 22);
+        ctx.lineTo(Math.cos(a + 0.15) * 32, 12 + Math.sin(a + 0.15) * 32);
+        ctx.lineTo(Math.cos(a + 0.3) * 22, 12 + Math.sin(a + 0.3) * 22);
+        ctx.fill();
+      }
+
+      // Big White Eyes
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(-9, 8, 7, 0, Math.PI * 2); ctx.arc(9, 8, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#000000";
+      ctx.beginPath(); ctx.arc(-8, 8, 3, 0, Math.PI * 2); ctx.arc(8, 8, 3, 0, Math.PI * 2); ctx.fill();
+
+      // Golden Lacquer Serving Tray Above Head
+      ctx.fillStyle = "#d97706";
+      ctx.beginPath();
+      ctx.roundRect(-52, -22, 104, 12, 6);
+      ctx.fill();
+      ctx.strokeStyle = "#fde68a";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawItem(it) {
+      ctx.save();
+      ctx.translate(it.x, it.y);
+      if (it.type === "token") {
+        // Herbal Bath Wooden Tag
+        ctx.fillStyle = "#fef3c7";
+        ctx.strokeStyle = "#d97706";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-14, -20, 28, 40, 5);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#059669";
+        ctx.beginPath(); ctx.arc(0, 2, 7, 0, Math.PI * 2); ctx.fill();
+      } else if (it.type === "star") {
+        // Konpeito Star Candy
+        ctx.rotate(frame * 0.06);
+        ctx.shadowColor = "#f472b6";
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = "#f9a8d4";
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const angle = (i * 4 * Math.PI) / 5;
+          const rx = Math.cos(angle) * 16;
+          const ry = Math.sin(angle) * 16;
+          if (i === 0) ctx.moveTo(rx, ry);
+          else ctx.lineTo(rx, ry);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        // Stink Spirit Sludge
+        ctx.fillStyle = "#4d7c0f";
+        ctx.beginPath();
+        ctx.arc(0, 0, 18 + Math.sin(frame * 0.2) * 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#bef264";
+        ctx.beginPath(); ctx.arc(-6, -4, 3, 0, Math.PI * 2); ctx.arc(6, -4, 3, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function triggerGameOver() {
+      state = "GAMEOVER";
+      if (score > highScore) {
+        highScore = score;
+        localStorage.setItem("ghibliHighScore", highScore);
+      }
+      const earnedCoins = Math.max(1, Math.floor(score / 2));
+      const totalCoins = StudyBridge.addCoins(earnedCoins);
+
+      menuTitle.textContent = "Bathhouse Shift Complete!";
+      menuSubtitle.textContent = `You earned +${earnedCoins} Study Coins for your arcade bank!`;
+      document.getElementById("finalScore").textContent = score;
+      document.getElementById("finalCombo").textContent = `${maxCombo}x`;
+      document.getElementById("highScoreText").textContent = highScore;
+      document.getElementById("coinsText").textContent = `${totalCoins} 🪙`;
+      statsBox.style.display = "block";
+      startBtn.textContent = "Work Another Shift";
+      hubReturnBtn.style.display = "inline-block";
+      menuOverlay.classList.remove("hidden");
+    }
+
+    function update() {
+      frame++;
+      ctx.save();
+      if (shakeTimer > 0) {
+        shakeTimer--;
+        ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawBathhouse();
+
+      if (state === "PLAYING") {
+        if (keys["ArrowLeft"]) player.targetX = Math.max(60, player.targetX - 9);
+        if (keys["ArrowRight"]) player.targetX = Math.min(canvas.width - 60, player.targetX + 9);
+
+        const dx = player.targetX - player.x;
+        player.x += dx * 0.22;
+        player.tilt = Math.max(-0.2, Math.min(0.2, dx * 0.01));
+
+        const speedBonus = Math.min(score * 0.08, 4.8);
+        if (Math.random() < 0.036) {
+          const r = Math.random();
+          const type = r < 0.26 ? "sludge" : r < 0.4 ? "star" : "token";
+          items.push({
+            x: 45 + Math.random() * (canvas.width - 90),
+            y: -25,
+            type,
+            speed: 3.5 + Math.random() * 2 + speedBonus
+          });
+        }
+
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i];
+          it.y += it.speed;
+          drawItem(it);
+
+          if (Math.abs(it.x - player.x) < 54 && Math.abs(it.y - (player.y - 16)) < 26) {
+            if (it.type === "token") {
+              combo++;
+              if (combo > maxCombo) maxCombo = combo;
+              const pts = combo >= 5 ? 2 : 1;
+              score += pts;
+              playSound("token", combo);
+              spawnParticles(it.x, it.y, "#34d399", 10);
+              spawnPopup(it.x, it.y, `+${pts}`, "#a7f3d0");
+            } else if (it.type === "star") {
+              combo++;
+              if (combo > maxCombo) maxCombo = combo;
+              score += 5;
+              playSound("star");
+              spawnParticles(it.x, it.y, "#f472b6", 18);
+              spawnPopup(it.x, it.y, "+5 STAR!", "#fbcfe8");
+            } else {
+              combo = 0;
+              lives--;
+              shakeTimer = 14;
+              playSound("sludge");
+              spawnParticles(it.x, it.y, "#84cc16", 20);
+              spawnPopup(it.x, it.y, "SLUDGE!", "#bef264");
+              if (lives <= 0) {
+                updateHUD();
+                items.splice(i, 1);
+                triggerGameOver();
+                continue;
+              }
+            }
+            updateHUD();
+            items.splice(i, 1);
+          } else if (it.y > canvas.height + 30) {
+            if (it.type !== "sludge") {
+              combo = 0;
+              updateHUD();
+            }
+            items.splice(i, 1);
+          }
+        }
+
+        drawSpriteHelper(player.x, player.y, player.tilt);
+      } else {
+        drawSpriteHelper(300, 685 + Math.sin(frame * 0.06) * 5, 0);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx; p.y += p.vy; p.life--;
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = p.life / p.maxLife;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const pop = popups[i];
+        pop.y -= 1.4;
+        pop.life--;
+        ctx.fillStyle = pop.color;
+        ctx.globalAlpha = Math.min(1, pop.life / 14);
+        ctx.font = "bold 20px Segoe UI";
+        ctx.textAlign = "center";
+        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.globalAlpha = 1;
+        ctx.textAlign = "left";
+        if (pop.life <= 0) popups.splice(i, 1);
+      }
+
+      ctx.restore();
+      requestAnimationFrame(update);
+    }
+
+    update();
+  </script>
+</body>
+</html>
