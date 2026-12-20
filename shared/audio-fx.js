@@ -7,9 +7,11 @@ window.ArcadeFX = (function () {
   let stepIndex = 0;
   let activeTheme = null;
 
-  // Synthesized Background Motifs (Note Frequency in Hz, Duration in Beats, Wave Type)
+  let lastWave = 1;
+  let bannerTimer = 0;
+  let bannerText = "";
+
   const THEMES = {
-    // Gentle pentatonic pluck inspired by "Leaves from the Vine" (ATLA)
     atla: {
       tempo: 460,
       wave: "triangle",
@@ -21,7 +23,6 @@ window.ArcadeFX = (function () {
         [261.63, 2], [0, 1]
       ]
     },
-    // Heroic Space Brass Motif (Star Wars)
     starwars: {
       tempo: 260,
       wave: "sawtooth",
@@ -34,7 +35,6 @@ window.ArcadeFX = (function () {
         [0, 1]
       ]
     },
-    // Magical Celesta Waltz (Harry Potter)
     hogwarts: {
       tempo: 340,
       wave: "sine",
@@ -46,7 +46,6 @@ window.ArcadeFX = (function () {
         [0, 1]
       ]
     },
-    // 80s Analog Synth Arpeggio (Stranger Things)
     strangerthings: {
       tempo: 175,
       wave: "sawtooth",
@@ -56,7 +55,6 @@ window.ArcadeFX = (function () {
         [261.63, 0.8], [246.94, 0.8], [196.00, 0.8], [164.81, 0.8]
       ]
     },
-    // Upbeat Platformer Bounce (Mario)
     mario: {
       tempo: 190,
       wave: "square",
@@ -65,6 +63,18 @@ window.ArcadeFX = (function () {
         [659.25, 0.7], [659.25, 0.7], [0, 0.7], [659.25, 0.7],
         [0, 0.7], [523.25, 0.7], [659.25, 1.2], [783.99, 1.5],
         [0, 1.2], [392.00, 1.5], [0, 1.5]
+      ]
+    },
+    // Swashbuckling 6/8 Sea Shanty Reel (Pirates of the Caribbean)
+    pirates: {
+      tempo: 185,
+      wave: "sawtooth",
+      vol: 0.065,
+      notes: [
+        [293.66, 0.8], [349.23, 0.8], [440.00, 1.2], [440.00, 0.8],
+        [440.00, 0.8], [493.88, 0.8], [523.25, 1.2], [523.25, 0.8],
+        [523.25, 0.8], [587.33, 0.8], [493.88, 1.2], [493.88, 0.8],
+        [440.00, 0.8], [392.00, 0.8], [440.00, 1.6], [0, 0.8]
       ]
     }
   };
@@ -148,6 +158,50 @@ window.ArcadeFX = (function () {
     osc.stop(now + duration);
   }
 
+  // Universal Progressive Difficulty Escalator
+  function resetWave() {
+    lastWave = 1;
+    bannerTimer = 0;
+  }
+
+  function getWaveState(elapsedSeconds, score = 0) {
+    // Advances 1 wave every 15 seconds OR every 12 points
+    const wave = 1 + Math.floor(elapsedSeconds / 15 + score / 12);
+    if (wave > lastWave) {
+      lastWave = wave;
+      bannerText = `⚠️ WAVE ${wave} — SPEED UP!`;
+      bannerTimer = 95;
+      playTone({ type: "triangle", steps: [[440, 0], [554.37, 0.08], [659.25, 0.16]], duration: 0.3, volume: 0.2 });
+    }
+    return {
+      wave,
+      speedMult: Math.min(2.35, 1 + (wave - 1) * 0.16),
+      spawnMult: Math.max(0.42, 1 - (wave - 1) * 0.09),
+      coinBonus: Math.floor((wave - 1) * 2)
+    };
+  }
+
+  function drawWaveBanner(ctx, width) {
+    if (bannerTimer <= 0) return;
+    bannerTimer--;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, bannerTimer / 20);
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.strokeStyle = "#facc15";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(width / 2 - 145, 68, 290, 36, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#fde047";
+    ctx.font = "bold 15px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(bannerText, width / 2, 86);
+    ctx.restore();
+  }
+
   function getEnergy() {
     if (!analyser || !freqData) return 0;
     analyser.getByteFrequencyData(freqData);
@@ -180,5 +234,9 @@ window.ArcadeFX = (function () {
     }
   };
 
-  return { initAudio, startTheme, stopTheme, toggleMute, playTone, getEnergy, drawEqualizer, StudyBridge };
+  return {
+    initAudio, startTheme, stopTheme, toggleMute, playTone,
+    resetWave, getWaveState, drawWaveBanner,
+    getEnergy, drawEqualizer, StudyBridge
+  };
 })();
