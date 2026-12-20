@@ -15,10 +15,10 @@
     .game-wrapper {
       position: relative; width: 95vw; max-width: 480px; aspect-ratio: 3 / 4; max-height: 86dvh;
       border-radius: 18px; overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.85), 0 0 30px rgba(56, 189, 248, 0.3);
-      border: 2px solid rgba(251, 191, 36, 0.4);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.85), 0 0 32px rgba(56, 189, 248, 0.35);
+      border: 2px solid rgba(251, 191, 36, 0.45);
     }
-    canvas { width: 100%; height: 100%; display: block; background: linear-gradient(180deg, #1c1917, #292524, #44403c); }
+    canvas { width: 100%; height: 100%; display: block; background: linear-gradient(180deg, #161412, #26221e 60%, #3a342e); }
     .hud-top {
       position: absolute; top: 12px; left: 12px; right: 12px;
       display: flex; justify-content: space-between; align-items: center; gap: 6px;
@@ -41,8 +41,9 @@
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; z-index: 5;
     }
     .el-btn {
-      border: 2px solid rgba(255,255,255,0.2); border-radius: 14px; padding: 12px 4px;
+      border: 2px solid rgba(255,255,255,0.22); border-radius: 14px; padding: 12px 4px;
       font-size: 13px; font-weight: 800; color: white; cursor: pointer; text-align: center;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.4);
     }
     .el-btn:active { transform: scale(0.94); }
     .overlay {
@@ -92,7 +93,7 @@
 
     <div class="overlay" id="menuOverlay">
       <h1 id="menuTitle">Four Elements Bending</h1>
-      <p id="menuSubtitle">Tap the matching Element Button (or keys 1-4 / A-S-D-F) to counter incoming elemental attacks before they reach the Avatar!</p>
+      <p id="menuSubtitle">Master Water, Earth, Fire &amp; Air! Tap the matching element button (or keys 1–4 / A–S–D–F) to counter incoming attacks while listening to "Leaves from the Vine".</p>
       <div class="stats-box" id="statsBox" style="display:none;">
         <div class="stat-row"><span>Attacks Countered</span><strong id="finalScore">0</strong></div>
         <div class="stat-row"><span>High Score</span><strong id="highScoreText">0</strong></div>
@@ -104,6 +105,8 @@
       </div>
     </div>
   </div>
+
+  <script src="../../shared/audio-fx.js"></script>
   <script>
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
@@ -111,22 +114,10 @@
     const startBtn = document.getElementById("startBtn");
     const muteBtn = document.getElementById("muteBtn");
 
-    const StudyBridge = {
-      getCoins: () => parseInt(localStorage.getItem("studyCoins") || "0", 10),
-      addCoins: (amt) => { const t = StudyBridge.getCoins() + amt; localStorage.setItem("studyCoins", t); return t; }
-    };
-
-    let audioCtx = null, isMuted = false;
-    function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume(); }
-    muteBtn.addEventListener("click", () => { initAudio(); isMuted = !isMuted; muteBtn.textContent = isMuted ? "🔇" : "🔊"; });
-    function playSound(freq, type = "sine") {
-      if (isMuted) return; initAudio();
-      const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-      osc.type = type; osc.connect(gain); gain.connect(audioCtx.destination);
-      osc.frequency.setValueAtTime(freq, now); osc.frequency.exponentialRampToValueAtTime(freq * 1.4, now + 0.14);
-      gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-      osc.start(now); osc.stop(now + 0.14);
-    }
+    muteBtn.addEventListener("click", () => {
+      const muted = ArcadeFX.toggleMute();
+      muteBtn.textContent = muted ? "🔇" : "🔊";
+    });
 
     const ELEMENTS = {
       water: { col: "#38bdf8", label: "💧", freq: 520 },
@@ -141,10 +132,17 @@
     let orbs = [], particles = [];
 
     function startGame() {
-      initAudio(); score = 0; lives = 3; orbs = []; particles = [];
-      state = "PLAYING"; menuOverlay.classList.add("hidden"); updateHUD();
+      ArcadeFX.initAudio();
+      ArcadeFX.startTheme("atla"); // Starts "Leaves from the Vine" gentle synth motif!
+      score = 0;
+      lives = 3 + (ArcadeFX.StudyBridge.getUpgrades().extraHeart ? 1 : 0);
+      orbs = []; particles = [];
+      state = "PLAYING";
+      menuOverlay.classList.add("hidden");
+      updateHUD();
     }
     startBtn.addEventListener("click", startGame);
+
     function updateHUD() {
       document.getElementById("scoreDisplay").textContent = `☯️ ${score}`;
       document.getElementById("livesDisplay").textContent = "💠".repeat(Math.max(0, lives));
@@ -152,16 +150,18 @@
 
     function bendElement(el) {
       if (state !== "PLAYING") return;
-      ringColor = ELEMENTS[el].col; ringTimer = 14;
-      playSound(ELEMENTS[el].freq, "triangle");
-      // Target lowest orb matching element
+      ringColor = ELEMENTS[el].col;
+      ringTimer = 14;
+      ArcadeFX.playTone({ type: "triangle", startFreq: ELEMENTS[el].freq, endFreq: ELEMENTS[el].freq * 1.4, duration: 0.14, volume: 0.18 });
+
       let targetIdx = -1, maxY = -1;
       orbs.forEach((o, idx) => { if (o.el === el && o.y > maxY) { maxY = o.y; targetIdx = idx; } });
       if (targetIdx !== -1) {
         const o = orbs[targetIdx];
         for (let i = 0; i < 16; i++) particles.push({ x: o.x, y: o.y, vx: (Math.random() - 0.5) * 8, vy: (Math.random() - 0.5) * 8, life: 22, col: ELEMENTS[el].col });
         orbs.splice(targetIdx, 1);
-        score++; updateHUD();
+        score++;
+        updateHUD();
       }
     }
 
@@ -176,11 +176,11 @@
 
     function gameOver() {
       state = "OVER";
+      ArcadeFX.stopTheme();
       if (score > highScore) { highScore = score; localStorage.setItem("avatarHighScore", highScore); }
-      const coins = Math.max(1, Math.floor(score / 3));
-      const total = StudyBridge.addCoins(coins);
+      const { earned, total } = ArcadeFX.StudyBridge.addCoins(Math.max(1, Math.floor(score / 3)));
       document.getElementById("menuTitle").textContent = "Balance Restored!";
-      document.getElementById("menuSubtitle").textContent = `You earned +${coins} Study Coins for your arcade bank!`;
+      document.getElementById("menuSubtitle").textContent = `You earned +${earned} Study Coins for your arcade bank!`;
       document.getElementById("finalScore").textContent = score;
       document.getElementById("highScoreText").textContent = highScore;
       document.getElementById("coinsText").textContent = `${total} 🪙`;
@@ -191,17 +191,28 @@
     }
 
     function update() {
-      frame++; if (ringTimer > 0) ringTimer--;
+      frame++;
+      if (ringTimer > 0) ringTimer--;
+      const energy = ArcadeFX.getEnergy();
       ctx.clearRect(0, 0, 600, 800);
 
-      // Avatar Meditation Circle at Bottom
-      ctx.save(); ctx.translate(300, 630);
+      // Sound-Reactive Four-Elements Horizon Visualizer
+      ArcadeFX.drawEqualizer(ctx, 600, 710, "rgba(56, 189, 248, 0.22)", frame);
+
+      // Avatar Meditation Circle & Sound-Reactive Spirit Aura
+      ctx.save();
+      ctx.translate(300, 625);
+      ctx.strokeStyle = `rgba(250, 204, 21, ${0.18 + energy * 0.6})`;
+      ctx.lineWidth = 3 + energy * 8;
+      ctx.beginPath();
+      ctx.arc(0, 0, 48 + energy * 32, 0, Math.PI * 2);
+      ctx.stroke();
+
       if (ringTimer > 0) {
         ctx.strokeStyle = ringColor; ctx.lineWidth = 8; ctx.shadowColor = ringColor; ctx.shadowBlur = 20;
         ctx.beginPath(); ctx.arc(0, 0, 68 + (14 - ringTimer) * 3, 0, Math.PI * 2); ctx.stroke();
       }
       ctx.fillStyle = "#f59e0b"; ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.fill();
-      // Glowing Avatar Arrow
       ctx.fillStyle = "#e0f2fe"; ctx.shadowColor = "#38bdf8"; ctx.shadowBlur = 14;
       ctx.beginPath(); ctx.moveTo(-8, -28); ctx.lineTo(8, -28); ctx.lineTo(8, -4); ctx.lineTo(15, -4); ctx.lineTo(0, 12); ctx.lineTo(-15, -4); ctx.lineTo(-8, -4); ctx.fill();
       ctx.restore();
@@ -221,8 +232,9 @@
           ctx.shadowBlur = 0; ctx.font = "26px Segoe UI"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText(info.label, o.x, o.y + 2); ctx.restore();
 
-          if (o.y > 590) {
-            lives--; playSound(130, "sawtooth");
+          if (o.y > 585) {
+            lives--;
+            ArcadeFX.playTone({ type: "sawtooth", startFreq: 160, endFreq: 60, duration: 0.25, volume: 0.2 });
             orbs.splice(i, 1); updateHUD();
             if (lives <= 0) { gameOver(); continue; }
           }
