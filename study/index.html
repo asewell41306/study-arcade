@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Study Forge — Dynamic Decks & Sync 📚</title>
+  <title>Study Forge — Notes to Quiz Studio 📝</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -12,9 +12,9 @@
       color: #f8fafc;
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
       min-height: 100vh;
-      padding: 18px 14px 48px;
+      padding: 18px 14px 56px;
     }
-    .container { max-width: 820px; margin: 0 auto; }
+    .container { max-width: 860px; margin: 0 auto; }
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 12px; padding-bottom: 18px; border-bottom: 1px solid rgba(148, 163, 184, 0.15); margin-bottom: 20px;
@@ -44,63 +44,86 @@
     .panel { display: none; }
     .panel.active { display: block; }
 
-    /* Subject Selector Bar */
-    .subject-bar {
+    .toolbar {
       display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap;
     }
     select, input, textarea {
       background: #090d16; border: 1px solid #334155; color: #f8fafc;
       padding: 10px 12px; border-radius: 10px; font-size: 14px; font-family: inherit;
     }
-    select { font-weight: 600; color: #38bdf8; min-width: 180px; }
-
-    /* Flashcard Stage */
-    .card-stage {
-      background: linear-gradient(180deg, #111827, #0f172a);
-      border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 20px;
-      padding: 36px 20px; min-height: 210px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; cursor: pointer; position: relative; margin-bottom: 14px;
-    }
-    .card-stage:hover { border-color: #38bdf8; }
-    .card-tag {
-      position: absolute; top: 14px; left: 18px;
-      font-size: 11px; font-weight: 700; text-transform: uppercase; color: #38bdf8;
-    }
-    .card-counter { position: absolute; top: 14px; right: 18px; font-size: 12px; color: #94a3b8; }
-    .card-text { font-size: 20px; font-weight: 600; line-height: 1.4; max-width: 560px; }
-    .card-hint { margin-top: 12px; font-size: 12px; color: #64748b; }
-
-    .review-controls { display: flex; gap: 10px; justify-content: center; margin-bottom: 22px; flex-wrap: wrap; }
-    .btn {
-      border: none; padding: 11px 18px; border-radius: 12px; font-size: 14px;
-      font-weight: 700; cursor: pointer; color: white;
-    }
-    .btn-hard { background: #334155; }
-    .btn-gotit { background: linear-gradient(135deg, #10b981, #059669); }
-    .btn-add { background: #6366f1; }
+    select { font-weight: 600; color: #38bdf8; min-width: 190px; }
 
     .box {
-      background: #111827; border: 1px solid rgba(148, 163, 184, 0.15);
-      border-radius: 16px; padding: 18px; margin-bottom: 16px;
+      background: linear-gradient(180deg, #111827, #0f172a);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 18px; padding: 20px; margin-bottom: 16px;
     }
-    .box h3 { margin: 0 0 8px; font-size: 16px; color: #e2e8f0; }
-    .box p { margin: 0 0 12px; font-size: 13px; color: #94a3b8; line-height: 1.45; }
-    .stack { display: flex; flex-direction: column; gap: 10px; }
-    textarea { width: 100%; min-height: 110px; resize: vertical; }
+    .box h3 { margin: 0 0 8px; font-size: 16px; color: #f8fafc; }
+    .hint { margin: 0 0 12px; font-size: 13px; color: #94a3b8; line-height: 1.5; }
+    code { background: #1e293b; padding: 2px 6px; border-radius: 5px; color: #38bdf8; }
+
+    textarea.notes-editor {
+      width: 100%; min-height: 230px; line-height: 1.6; resize: vertical;
+      border-color: rgba(56, 189, 248, 0.3); margin-bottom: 14px;
+    }
+
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      border: none; padding: 11px 18px; border-radius: 12px; font-size: 14px;
+      font-weight: 700; cursor: pointer; color: white; transition: transform 0.12s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: linear-gradient(135deg, #10b981, #059669); }
+    .btn-accent { background: linear-gradient(135deg, #38bdf8, #6366f1); }
+    .btn-muted { background: #1e293b; border: 1px solid #334155; color: #cbd5e1; }
+    .btn-danger { background: rgba(220, 38, 38, 0.2); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; }
+
+    /* Quiz UI */
+    .quiz-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; font-size: 13px; color: #94a3b8;
+    }
+    .progress-bar {
+      width: 100%; height: 8px; background: #1e293b; border-radius: 999px;
+      overflow: hidden; margin-bottom: 20px;
+    }
+    .progress-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, #34d399, #38bdf8);
+      transition: width 0.25s ease;
+    }
+    .question-text {
+      font-size: 20px; font-weight: 700; line-height: 1.45; margin-bottom: 20px; color: #f8fafc;
+    }
+    .options-grid {
+      display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 16px;
+    }
+    .option-btn {
+      background: #090d16; border: 1px solid #334155; color: #f1f5f9;
+      padding: 14px 16px; border-radius: 12px; text-align: left; font-size: 15px;
+      font-weight: 500; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .option-btn:hover:not(:disabled) { border-color: #38bdf8; background: #111827; }
+    .option-btn.correct { background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #6ee7b7; font-weight: 700; }
+    .option-btn.wrong { background: rgba(239, 68, 68, 0.2); border-color: #ef4444; color: #fca5a5; }
+
+    .type-row { display: flex; gap: 10px; margin-bottom: 14px; }
+    .type-row input { flex: 1; font-size: 15px; }
+
+    .feedback-banner {
+      padding: 12px 16px; border-radius: 12px; font-size: 14px; font-weight: 600;
+      margin-bottom: 14px; display: none;
+    }
+    .feedback-banner.good { display: block; background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .feedback-banner.bad { display: block; background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
 
     /* Focus Timer */
-    .timer-box {
-      background: linear-gradient(180deg, #111827, #0f172a);
-      border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 20px; padding: 32px 20px; text-align: center;
-    }
-    .presets { display: flex; gap: 8px; justify-content: center; margin-bottom: 16px; flex-wrap: wrap; }
+    .time-display { font-size: 56px; font-weight: 800; font-variant-numeric: tabular-nums; margin: 14px 0 20px; text-align: center; }
+    .presets { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
     .preset-btn {
       background: #1e293b; color: #cbd5e1; border: 1px solid #334155;
       padding: 6px 12px; border-radius: 999px; font-size: 12px; cursor: pointer;
     }
     .preset-btn.active { border-color: #34d399; color: #34d399; }
-    .time-display { font-size: 56px; font-weight: 800; font-variant-numeric: tabular-nums; margin: 10px 0 20px; }
 
     .toast {
       position: fixed; bottom: 20px; right: 20px; left: 20px; max-width: 340px; margin: 0 auto;
@@ -115,8 +138,8 @@
   <div class="container">
     <header>
       <div>
-        <h1>Study Forge</h1>
-        <p class="subtitle">Load any subject, import notes, or sync progress across devices.</p>
+        <h1>Study Forge: Notes → Quiz</h1>
+        <p class="subtitle">Type or paste class notes, turn them into an instant quiz, and earn Arcade Coins.</p>
       </div>
       <div class="nav-actions">
         <span class="coin-pill" id="coinDisplay">🪙 0 Coins</span>
@@ -125,84 +148,98 @@
     </header>
 
     <div class="tabs">
-      <button class="tab-btn active" data-tab="flashcards">🗂️ Study Deck</button>
-      <button class="tab-btn" data-tab="import">📥 Load / Import Subject</button>
-      <button class="tab-btn" data-tab="timer">⏱️ Focus Timer</button>
-      <button class="tab-btn" data-tab="sync">📲 Phone / PC Sync</button>
+      <button class="tab-btn active" data-tab="notesTab">📝 1. My Notes</button>
+      <button class="tab-btn" data-tab="quizTab">🧠 2. Take Quiz</button>
+      <button class="tab-btn" data-tab="timerTab">⏱️ Focus Timer</button>
+      <button class="tab-btn" data-tab="syncTab">📲 Phone / PC Sync</button>
     </div>
 
-    <!-- 1. Flashcards Panel -->
-    <div class="panel active" id="flashcards">
-      <div class="subject-bar">
-        <select id="subjectSelect"></select>
-        <button class="btn btn-hard" id="shareDeckBtn" style="padding:9px 14px; font-size:13px;">🔗 Copy Deck Link</button>
+    <!-- 1. Notes Editor Panel -->
+    <div class="panel active" id="notesTab">
+      <div class="toolbar">
+        <select id="notebookSelect"></select>
+        <button class="btn btn-muted" id="newNotebookBtn">+ New Subject</button>
+        <button class="btn btn-muted" id="shareNotebookBtn">🔗 Share Notes Link</button>
+        <button class="btn btn-danger" id="deleteNotebookBtn">Delete</button>
       </div>
 
-      <div class="card-stage" id="flashcardStage">
-        <span class="card-tag" id="cardSideLabel">Question</span>
-        <span class="card-counter" id="cardCounter">1 / 1</span>
-        <div class="card-text" id="cardText">Loading...</div>
-        <div class="card-hint">Tap card to flip</div>
-      </div>
-
-      <div class="review-controls">
-        <button class="btn btn-hard" id="stillLearningBtn">Still Learning</button>
-        <button class="btn btn-gotit" id="gotItBtn">Got It! (+2 🪙)</button>
-      </div>
-    </div>
-
-    <!-- 2. Load / Import Any Study Material -->
-    <div class="panel" id="import">
       <div class="box">
-        <h3>📥 Import Custom Subject or Paste Notes</h3>
-        <p>Create a new subject deck (e.g., <strong>Biology Ch. 4</strong>, <strong>Spanish Vocab</strong>, or <strong>Coding</strong>) and paste one card per line using <code>Question - Answer</code> or <code>Question : Answer</code>.</p>
-        <div class="stack">
-          <input type="text" id="importSubjectName" placeholder="Subject Name (e.g., Anatomy Exam 2)" />
-          <textarea id="bulkPasteArea" placeholder="Mitochondria - Generates ATP energy&#10;Osmosis - Diffusion of water across a membrane&#10;Mitosis - Cell division producing two identical cells"></textarea>
-          <button class="btn btn-add" id="importDeckBtn">Save &amp; Study This Subject</button>
+        <h3>Class Notes</h3>
+        <p class="hint">
+          Write notes naturally—any line formatted as <code>Term - Definition</code>, <code>Term: Definition</code>, or <code>Question? - Answer</code> automatically becomes a quiz question! (Headings without <code>-</code> or <code>:</code> are safely ignored.)
+        </p>
+        <textarea class="notes-editor" id="notesTextarea" placeholder="Type or paste your notes here..."></textarea>
+        <div class="btn-row">
+          <button class="btn btn-muted" id="saveNotesBtn">💾 Save Notes</button>
+          <button class="btn btn-primary" id="makeQuizMcBtn">⚡ Turn Notes into Multiple Choice Quiz</button>
+          <button class="btn btn-accent" id="makeQuizTypeBtn">✍️ Type-Answer Quiz (+4 🪙)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Interactive Quiz Panel -->
+    <div class="panel" id="quizTab">
+      <div class="box" id="quizCardBox">
+        <div class="quiz-header">
+          <span id="quizSubjectLabel">Subject</span>
+          <span id="quizProgressText">Question 1 of 5</span>
+          <span id="quizScoreText" style="color:#facc15; font-weight:700;">Score: 0</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+        <div class="question-text" id="questionText">Click "Turn Notes into Quiz" in the Notes tab to begin!</div>
+
+        <div class="options-grid" id="optionsGrid"></div>
+
+        <div class="type-row" id="typeAnswerBox" style="display:none;">
+          <input type="text" id="typedInput" placeholder="Type your answer..." autocomplete="off" />
+          <button class="btn btn-primary" id="submitTypedBtn">Check</button>
+        </div>
+
+        <div class="feedback-banner" id="feedbackBanner"></div>
+
+        <div class="btn-row">
+          <button class="btn btn-accent" id="nextQuestionBtn" style="display:none;">Next Question →</button>
+          <button class="btn btn-muted" id="backToNotesBtn">← Edit Notes</button>
         </div>
       </div>
     </div>
 
     <!-- 3. Focus Timer Panel -->
-    <div class="panel" id="timer">
-      <div class="timer-box">
+    <div class="panel" id="timerTab">
+      <div class="box" style="text-align:center;">
+        <h3>Pomodoro Focus Timer</h3>
+        <p class="hint">Stay focused while reading or rewriting notes to earn bonus Study Coins.</p>
         <div class="presets">
           <button class="preset-btn active" data-mins="15" data-reward="15">15 Min (+15 🪙)</button>
           <button class="preset-btn" data-mins="25" data-reward="30">25 Min Pomodoro (+30 🪙)</button>
           <button class="preset-btn" data-mins="45" data-reward="60">45 Min Deep Work (+60 🪙)</button>
         </div>
         <div class="time-display" id="timeDisplay">15:00</div>
-        <div class="review-controls">
-          <button class="btn btn-gotit" id="startTimerBtn">Start Focus Session</button>
-          <button class="btn btn-hard" id="resetTimerBtn">Reset</button>
+        <div class="btn-row" style="justify-content:center;">
+          <button class="btn btn-primary" id="startTimerBtn">Start Focus Session</button>
+          <button class="btn btn-muted" id="resetTimerBtn">Reset</button>
         </div>
       </div>
     </div>
 
-    <!-- 4. Phone / PC Transfer Sync Panel -->
-    <div class="panel" id="sync">
+    <!-- 4. Phone / PC Sync Panel -->
+    <div class="panel" id="syncTab">
       <div class="box">
         <h3>📤 Export Save Code (Move Phone ↔ PC)</h3>
-        <p>Copy this code and paste it on your phone or computer to transfer your Study Coins, unlocked games, and custom study decks.</p>
-        <div class="stack">
-          <textarea id="exportCodeBox" readonly style="min-height:80px; font-size:12px;"></textarea>
-          <button class="btn btn-add" id="copySyncBtn">Copy Transfer Code</button>
-        </div>
+        <p class="hint">Copy this code to transfer all your Study Coins, unlocked games, and class notebooks to another device.</p>
+        <textarea id="exportCodeBox" readonly style="width:100%; min-height:80px; font-size:12px; margin-bottom:10px;"></textarea>
+        <button class="btn btn-accent" id="copySyncBtn">Copy Transfer Code</button>
       </div>
-
       <div class="box">
-        <h3>📥 Load Save Code</h3>
-        <p>Paste a Transfer Code from another device below to restore your coins, unlocks, and subjects.</p>
-        <div class="stack">
-          <textarea id="importCodeBox" placeholder="Paste transfer code here..." style="min-height:80px; font-size:12px;"></textarea>
-          <button class="btn btn-gotit" id="loadSyncBtn">Restore Progress</button>
-        </div>
+        <h3>📥 Restore From Code</h3>
+        <textarea id="importCodeBox" placeholder="Paste transfer code here..." style="width:100%; min-height:80px; font-size:12px; margin-bottom:10px;"></textarea>
+        <button class="btn btn-primary" id="loadSyncBtn">Restore Progress &amp; Notes</button>
       </div>
     </div>
   </div>
 
-  <div class="toast" id="toast">+2 Study Coins Earned! 🪙</div>
+  <div class="toast" id="toast">+3 Study Coins Earned! 🪙</div>
 
   <script>
     const StudyBank = {
@@ -222,144 +259,271 @@
       const t = document.getElementById("toast");
       t.textContent = msg;
       t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 2400);
+      setTimeout(() => t.classList.remove("show"), 2300);
     }
 
     StudyBank.setCoins(StudyBank.getCoins());
 
-    // Default Multi-Subject Decks
-    const DEFAULT_SUBJECTS = {
-      "General Knowledge": [
-        { q: "What is the powerhouse of the cell?", a: "Mitochondria (generates ATP energy)" },
-        { q: "What is the derivative of sin(x)?", a: "cos(x)" },
-        { q: "What does HTTP stand for?", a: "HyperText Transfer Protocol" },
-        { q: "What is Newton's Second Law of Motion?", a: "Force equals mass times acceleration (F = ma)" }
-      ],
-      "Spanish Essentials": [
-        { q: "El conocimiento", a: "Knowledge" },
-        { q: "Aprender", a: "To learn" },
-        { q: "Desarrollar", a: "To develop" }
-      ]
+    // Default Sample Notebooks
+    const DEFAULT_NOTEBOOKS = {
+      "Biology: Cell Structure": [
+        "# Cell Organelles",
+        "Mitochondria - Generates ATP energy for the cell",
+        "Ribosome - Builds proteins from amino acids",
+        "Nucleus - Stores DNA and controls cell activities",
+        "Chloroplast - Converts sunlight into glucose in plants",
+        "Lysosome - Breaks down cellular waste and worn-out parts"
+      ].join("\n"),
+      "Calculus Derivatives": [
+        "Derivative of sin(x) - cos(x)",
+        "Derivative of cos(x) - -sin(x)",
+        "Derivative of e^x - e^x",
+        "Derivative of ln(x) - 1/x",
+        "Power Rule for x^n - n*x^(n-1)"
+      ].join("\n")
     };
 
-    let subjects = JSON.parse(localStorage.getItem("studySubjects") || "null") || DEFAULT_SUBJECTS;
-    let activeSubject = Object.keys(subjects)[0];
-    let currentIndex = 0;
-    let showingAnswer = false;
+    let notebooks = JSON.parse(localStorage.getItem("studyNotebooks") || "null") || DEFAULT_NOTEBOOKS;
+    let activeNotebook = Object.keys(notebooks)[0];
 
-    // External App / URL Connector (?subject=...&cards=Q::A||Q2::A2&earn=10)
-    (function checkUrlParams() {
+    // Check URL Parameters for Shared Notes or Direct Coin Rewards
+    (function checkUrl() {
       const params = new URLSearchParams(window.location.search);
-      const earnParam = parseInt(params.get("earn") || "0", 10);
-      if (earnParam > 0) {
-        StudyBank.addCoins(earnParam);
+      const earn = parseInt(params.get("earn") || "0", 10);
+      if (earn > 0) StudyBank.addCoins(earn);
+
+      const title = params.get("subject");
+      const notes = params.get("notes");
+      if (title && notes) {
+        notebooks[title] = notes;
+        localStorage.setItem("studyNotebooks", JSON.stringify(notebooks));
+        activeNotebook = title;
+        showToast(`Loaded "${title}" notes! 📝`);
       }
-      const subParam = params.get("subject");
-      const cardsParam = params.get("cards");
-      if (subParam && cardsParam) {
-        const parsed = cardsParam.split("||").map(pair => {
-          const [q, a] = pair.split("::");
-          return q && a ? { q: q.trim(), a: a.trim() } : null;
-        }).filter(Boolean);
-        if (parsed.length > 0) {
-          subjects[subParam] = parsed;
-          localStorage.setItem("studySubjects", JSON.stringify(subjects));
-          activeSubject = subParam;
-          showToast(`Loaded "${subParam}" (${parsed.length} cards)! 📚`);
-        }
-      }
-      if (earnParam > 0 || cardsParam) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
+      if (earn > 0 || notes) window.history.replaceState({}, document.title, window.location.pathname);
     })();
 
-    function populateSubjectDropdown() {
-      const sel = document.getElementById("subjectSelect");
-      sel.innerHTML = "";
-      Object.keys(subjects).forEach(name => {
+    const notebookSelect = document.getElementById("notebookSelect");
+    const notesTextarea = document.getElementById("notesTextarea");
+
+    function renderNotebooks() {
+      notebookSelect.innerHTML = "";
+      Object.keys(notebooks).forEach(name => {
         const opt = document.createElement("option");
         opt.value = name;
-        opt.textContent = `${name} (${subjects[name].length})`;
-        if (name === activeSubject) opt.selected = true;
-        sel.appendChild(opt);
+        opt.textContent = name;
+        if (name === activeNotebook) opt.selected = true;
+        notebookSelect.appendChild(opt);
       });
+      notesTextarea.value = notebooks[activeNotebook] || "";
     }
 
-    function renderCard() {
-      const deck = subjects[activeSubject] || [{ q: "No cards yet", a: "Import some in the Load tab!" }];
-      if (currentIndex >= deck.length) currentIndex = 0;
-      const card = deck[currentIndex];
-      document.getElementById("cardSideLabel").textContent = showingAnswer ? "Answer" : "Question";
-      document.getElementById("cardSideLabel").style.color = showingAnswer ? "#34d399" : "#38bdf8";
-      document.getElementById("cardText").textContent = showingAnswer ? card.a : card.q;
-      document.getElementById("cardCounter").textContent = `${currentIndex + 1} / ${deck.length}`;
+    function saveCurrentNotes() {
+      notebooks[activeNotebook] = notesTextarea.value;
+      localStorage.setItem("studyNotebooks", JSON.stringify(notebooks));
     }
 
-    document.getElementById("subjectSelect").addEventListener("change", e => {
-      activeSubject = e.target.value;
-      currentIndex = 0;
-      showingAnswer = false;
-      renderCard();
+    notebookSelect.addEventListener("change", () => {
+      saveCurrentNotes();
+      activeNotebook = notebookSelect.value;
+      notesTextarea.value = notebooks[activeNotebook] || "";
     });
 
-    document.getElementById("flashcardStage").addEventListener("click", () => {
-      showingAnswer = !showingAnswer;
-      renderCard();
+    notesTextarea.addEventListener("input", saveCurrentNotes);
+
+    document.getElementById("saveNotesBtn").addEventListener("click", () => {
+      saveCurrentNotes();
+      showToast("Notes Saved! 💾");
     });
 
-    function nextCard() {
-      const deck = subjects[activeSubject] || [];
-      showingAnswer = false;
-      currentIndex = deck.length ? (currentIndex + 1) % deck.length : 0;
-      renderCard();
-    }
-
-    document.getElementById("stillLearningBtn").addEventListener("click", nextCard);
-    document.getElementById("gotItBtn").addEventListener("click", () => {
-      StudyBank.addCoins(2);
-      nextCard();
+    document.getElementById("newNotebookBtn").addEventListener("click", () => {
+      const name = prompt("Enter subject or notebook name (e.g., World History):");
+      if (!name || !name.trim()) return;
+      saveCurrentNotes();
+      activeNotebook = name.trim();
+      if (!notebooks[activeNotebook]) {
+        notebooks[activeNotebook] = "# " + activeNotebook + "\nTerm 1 - Definition 1\nTerm 2 - Definition 2";
+      }
+      localStorage.setItem("studyNotebooks", JSON.stringify(notebooks));
+      renderNotebooks();
     });
 
-    // Shareable Deck Link Generator (Transfer any deck to your phone or friend via URL!)
-    document.getElementById("shareDeckBtn").addEventListener("click", () => {
-      const deck = subjects[activeSubject] || [];
-      const encodedCards = deck.map(c => `${c.q}::${c.a}`).join("||");
-      const url = `${window.location.origin}${window.location.pathname}?subject=${encodeURIComponent(activeSubject)}&cards=${encodeURIComponent(encodedCards)}`;
-      navigator.clipboard.writeText(url).then(() => showToast("Shareable Deck Link Copied! 🔗"));
+    document.getElementById("deleteNotebookBtn").addEventListener("click", () => {
+      const keys = Object.keys(notebooks);
+      if (keys.length <= 1) {
+        alert("Keep at least one notebook! You can clear its text and write new notes.");
+        return;
+      }
+      if (confirm(`Delete "${activeNotebook}"?`)) {
+        delete notebooks[activeNotebook];
+        activeNotebook = Object.keys(notebooks)[0];
+        localStorage.setItem("studyNotebooks", JSON.stringify(notebooks));
+        renderNotebooks();
+      }
     });
 
-    // Bulk Import Subject Deck
-    document.getElementById("importDeckBtn").addEventListener("click", () => {
-      const name = document.getElementById("importSubjectName").value.trim() || "Custom Deck";
-      const raw = document.getElementById("bulkPasteArea").value.trim();
-      if (!raw) return;
+    document.getElementById("shareNotebookBtn").addEventListener("click", () => {
+      saveCurrentNotes();
+      const url = `${window.location.origin}${window.location.pathname}?subject=${encodeURIComponent(activeNotebook)}&notes=${encodeURIComponent(notesTextarea.value)}`;
+      navigator.clipboard.writeText(url).then(() => showToast("Shareable Notes Link Copied! 🔗"));
+    });
 
-      const lines = raw.split("\n").map(line => {
-        const sep = line.includes(" - ") ? " - " : line.includes(":") ? ":" : line.includes("\t") ? "\t" : "-";
-        const idx = line.indexOf(sep);
-        if (idx === -1) return null;
-        const q = line.slice(0, idx).trim();
-        const a = line.slice(idx + sep.length).trim();
-        return q && a ? { q, a } : null;
+    // --- Smart Notes Parser ---
+    function parseNotesToItems(rawText) {
+      return rawText.split("\n").map(line => {
+        let clean = line.replace(/^[-*•\d.)\s]+/, "").trim();
+        if (!clean || clean.startsWith("#")) return null;
+
+        let sep = null;
+        if (clean.includes(" - ")) sep = " - ";
+        else if (clean.includes(" = ")) sep = " = ";
+        else if (clean.includes(": ")) sep = ": ";
+        else if (clean.includes("-")) sep = "-";
+        else if (clean.includes(":")) sep = ":";
+
+        if (!sep) return null;
+        const idx = clean.indexOf(sep);
+        const prompt = clean.slice(0, idx).trim();
+        const answer = clean.slice(idx + sep.length).trim();
+        return (prompt && answer) ? { prompt, answer } : null;
       }).filter(Boolean);
+    }
 
-      if (lines.length === 0) {
-        alert("Format each line as: Question - Answer");
+    // --- Quiz Engine ---
+    let quizItems = [];
+    let quizIndex = 0;
+    let quizScore = 0;
+    let quizMode = "mc"; // "mc" or "type"
+    let answeredCurrent = false;
+
+    function startQuiz(mode) {
+      saveCurrentNotes();
+      const parsed = parseNotesToItems(notesTextarea.value);
+      if (parsed.length < 2) {
+        alert("Add at least 2 lines formatted as 'Term - Definition' or 'Question: Answer' in your notes to generate a quiz!");
         return;
       }
 
-      subjects[name] = lines;
-      localStorage.setItem("studySubjects", JSON.stringify(subjects));
-      activeSubject = name;
-      currentIndex = 0;
-      showingAnswer = false;
-      populateSubjectDropdown();
-      renderCard();
-      document.getElementById("importSubjectName").value = "";
-      document.getElementById("bulkPasteArea").value = "";
-      document.querySelector('[data-tab="flashcards"]').click();
-      showToast(`Loaded "${name}" (${lines.length} cards)! 📚`);
-    });
+      quizMode = mode;
+      quizItems = [...parsed].sort(() => Math.random() - 0.5);
+      quizIndex = 0;
+      quizScore = 0;
+
+      document.querySelector('[data-tab="quizTab"]').click();
+      renderQuizQuestion();
+    }
+
+    document.getElementById("makeQuizMcBtn").addEventListener("click", () => startQuiz("mc"));
+    document.getElementById("makeQuizTypeBtn").addEventListener("click", () => startQuiz("type"));
+    document.getElementById("backToNotesBtn").addEventListener("click", () => document.querySelector('[data-tab="notesTab"]').click());
+
+    function renderQuizQuestion() {
+      answeredCurrent = false;
+      const total = quizItems.length;
+      const feedback = document.getElementById("feedbackBanner");
+      const nextBtn = document.getElementById("nextQuestionBtn");
+      const optionsGrid = document.getElementById("optionsGrid");
+      const typeBox = document.getElementById("typeAnswerBox");
+
+      feedback.className = "feedback-banner";
+      feedback.textContent = "";
+      nextBtn.style.display = "none";
+      optionsGrid.innerHTML = "";
+      typeBox.style.display = "none";
+
+      document.getElementById("quizSubjectLabel").textContent = activeNotebook;
+      document.getElementById("quizScoreText").textContent = `Score: ${quizScore}`;
+
+      if (quizIndex >= total) {
+        // Quiz Finished!
+        document.getElementById("progressFill").style.width = "100%";
+        document.getElementById("quizProgressText").textContent = "Complete!";
+        const bonus = quizScore * 2;
+        if (bonus > 0) StudyBank.addCoins(bonus);
+        document.getElementById("questionText").textContent = `🎉 Quiz Complete! You got ${quizScore} / ${total} right (+${bonus} Bonus Coins!).`;
+        nextBtn.textContent = "Restart Quiz";
+        nextBtn.style.display = "inline-block";
+        nextBtn.onclick = () => startQuiz(quizMode);
+        return;
+      }
+
+      nextBtn.textContent = "Next Question →";
+      nextBtn.onclick = () => { quizIndex++; renderQuizQuestion(); };
+
+      document.getElementById("quizProgressText").textContent = `Question ${quizIndex + 1} of ${total}`;
+      document.getElementById("progressFill").style.width = `${(quizIndex / total) * 100}%`;
+
+      const current = quizItems[quizIndex];
+      document.getElementById("questionText").textContent = current.prompt;
+
+      if (quizMode === "mc") {
+        // Build up to 4 choices from other notes in the notebook
+        const distractors = quizItems
+          .filter((_, idx) => idx !== quizIndex)
+          .map(item => item.answer)
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 3);
+
+        const choices = [current.answer, ...distractors].sort(() => Math.random() - 0.5);
+
+        choices.forEach(choice => {
+          const btn = document.createElement("button");
+          btn.className = "option-btn";
+          btn.textContent = choice;
+          btn.addEventListener("click", () => {
+            if (answeredCurrent) return;
+            answeredCurrent = true;
+            document.querySelectorAll(".option-btn").forEach(b => {
+              b.disabled = true;
+              if (b.textContent === current.answer) b.classList.add("correct");
+            });
+
+            if (choice === current.answer) {
+              quizScore++;
+              StudyBank.addCoins(3);
+              feedback.className = "feedback-banner good";
+              feedback.textContent = "✅ Correct! +3 Study Coins";
+            } else {
+              btn.classList.add("wrong");
+              feedback.className = "feedback-banner bad";
+              feedback.textContent = `❌ Not quite — Correct answer: ${current.answer}`;
+            }
+            document.getElementById("quizScoreText").textContent = `Score: ${quizScore}`;
+            nextBtn.style.display = "inline-block";
+          });
+          optionsGrid.appendChild(btn);
+        });
+      } else {
+        // Type-Answer Mode
+        typeBox.style.display = "flex";
+        const typedInput = document.getElementById("typedInput");
+        typedInput.value = "";
+        typedInput.focus();
+
+        const checkTyped = () => {
+          if (answeredCurrent) return;
+          answeredCurrent = true;
+          const userAns = typedInput.value.trim().toLowerCase();
+          const realAns = current.answer.toLowerCase();
+          const isMatch = userAns.length > 0 && (realAns.includes(userAns) || userAns.includes(realAns)) && userAns.length >= Math.min(3, realAns.length);
+
+          if (isMatch) {
+            quizScore++;
+            StudyBank.addCoins(4);
+            feedback.className = "feedback-banner good";
+            feedback.textContent = `✅ Spot on! (${current.answer}) +4 Study Coins`;
+          } else {
+            feedback.className = "feedback-banner bad";
+            feedback.textContent = `❌ Answer: ${current.answer}`;
+          }
+          document.getElementById("quizScoreText").textContent = `Score: ${quizScore}`;
+          nextBtn.style.display = "inline-block";
+        };
+
+        document.getElementById("submitTypedBtn").onclick = checkTyped;
+        typedInput.onkeydown = e => { if (e.key === "Enter") checkTyped(); };
+      }
+    }
 
     // Tab Navigation
     document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -368,16 +532,16 @@
         document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
         btn.classList.add("active");
         document.getElementById(btn.dataset.tab).classList.add("active");
-        if (btn.dataset.tab === "sync") refreshExportCode();
+        if (btn.dataset.tab === "syncTab") refreshExportCode();
       });
     });
 
-    // Cross-Device Transfer Code (Phone <-> PC)
+    // Sync Code
     function refreshExportCode() {
       const payload = {
         coins: StudyBank.getCoins(),
         unlocked: JSON.parse(localStorage.getItem("unlockedGames") || '["httyd"]'),
-        subjects: subjects
+        notebooks: notebooks
       };
       document.getElementById("exportCodeBox").value = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
     }
@@ -395,17 +559,16 @@
         const data = JSON.parse(decodeURIComponent(escape(atob(raw))));
         if (typeof data.coins === "number") StudyBank.setCoins(data.coins);
         if (Array.isArray(data.unlocked)) localStorage.setItem("unlockedGames", JSON.stringify(data.unlocked));
-        if (data.subjects) {
-          subjects = data.subjects;
-          localStorage.setItem("studySubjects", JSON.stringify(subjects));
-          activeSubject = Object.keys(subjects)[0];
-          populateSubjectDropdown();
-          renderCard();
+        if (data.notebooks) {
+          notebooks = data.notebooks;
+          localStorage.setItem("studyNotebooks", JSON.stringify(notebooks));
+          activeNotebook = Object.keys(notebooks)[0];
+          renderNotebooks();
         }
         document.getElementById("importCodeBox").value = "";
-        showToast("Progress & Decks Restored! 🎉");
-      } catch (err) {
-        alert("Invalid Transfer Code—make sure you copied the entire string.");
+        showToast("Notebooks & Coins Restored! 🎉");
+      } catch (e) {
+        alert("Invalid Transfer Code.");
       }
     });
 
@@ -451,8 +614,7 @@
       document.getElementById("startTimerBtn").textContent = "Start Focus Session";
     });
 
-    populateSubjectDropdown();
-    renderCard();
+    renderNotebooks();
   </script>
 </body>
 </html>
