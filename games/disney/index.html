@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Disney: Magic Kingdom Wishes</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0; background: #050818; color: #f8fafc;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 100dvh; overflow: hidden; touch-action: none;
+    }
+    .game-wrapper {
+      position: relative; width: 95vw; max-width: 480px; aspect-ratio: 3 / 4; max-height: 86dvh;
+      border-radius: 20px; overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.85), 0 0 36px rgba(96, 165, 250, 0.35);
+      border: 2px solid rgba(250, 204, 21, 0.45);
+    }
+    canvas { width: 100%; height: 100%; display: block; background: linear-gradient(180deg, #040717 0%, #101e4a 55%, #1e1b4b 100%); }
+    .hud-top {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      pointer-events: none; z-index: 5;
+    }
+    .pill {
+      background: rgba(10, 18, 42, 0.8); backdrop-filter: blur(10px);
+      border: 1px solid rgba(250, 204, 21, 0.3); padding: 6px 12px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px;
+      color: #fef3c7; text-decoration: none;
+    }
+    .hub-link { pointer-events: auto; }
+    .icon-btn {
+      pointer-events: auto; background: rgba(10, 18, 42, 0.8);
+      border: 1px solid rgba(250, 204, 21, 0.3); color: #fef3c7;
+      border-radius: 50%; width: 34px; height: 34px; font-size: 15px; cursor: pointer; display: grid; place-items: center;
+    }
+    .overlay {
+      position: absolute; inset: 0; background: rgba(4, 7, 23, 0.86); backdrop-filter: blur(8px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px; transition: opacity 0.25s ease; z-index: 4;
+    }
+    .hidden { opacity: 0; pointer-events: none; }
+    h1 {
+      margin: 0 0 8px; font-size: 26px;
+      background: linear-gradient(90deg, #fde047, #60a5fa, #f472b6);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    p { margin: 0 0 20px; color: #dbeafe; font-size: 14px; line-height: 1.5; max-width: 310px; }
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .play-btn {
+      background: linear-gradient(135deg, #2563eb, #7c3aed); color: white; border: 1px solid rgba(250, 204, 21, 0.5);
+      padding: 12px 28px; font-size: 15px; font-weight: 700; border-radius: 999px; cursor: pointer;
+      box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+    }
+    .secondary-btn {
+      background: rgba(30, 41, 59, 0.85); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.3);
+      padding: 12px 22px; font-size: 15px; font-weight: 600; border-radius: 999px; text-decoration: none;
+    }
+    .stats-box {
+      background: rgba(20, 32, 68, 0.8); border: 1px solid rgba(250, 204, 21, 0.3);
+      border-radius: 14px; padding: 14px 22px; margin-bottom: 20px; width: 100%; max-width: 280px;
+    }
+    .stat-row { display: flex; justify-content: space-between; margin: 6px 0; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="game-wrapper">
+    <canvas id="gameCanvas" width="600" height="800"></canvas>
+    <div class="hud-top">
+      <a href="../../index.html" class="pill hub-link">← Hub</a>
+      <div class="pill"><span id="scoreDisplay">✨ 0</span></div>
+      <div class="pill" id="livesDisplay">👑👑👑</div>
+      <button class="icon-btn" id="muteBtn">🔊</button>
+    </div>
+    <div class="overlay" id="menuOverlay">
+      <h1 id="menuTitle">Magic Kingdom Wishes</h1>
+      <p id="menuSubtitle">Glide over the Enchanted Castle (Drag or Arrows), catch Wishing Stars &amp; Mickey Ear Hats, and shoot Starlight Fireworks (Tap/Space) at Shadow Thorns!</p>
+      <div class="stats-box" id="statsBox" style="display:none;">
+        <div class="stat-row"><span>Magic Points</span><strong id="finalScore">0</strong></div>
+        <div class="stat-row"><span>High Score</span><strong id="highScoreText">0</strong></div>
+        <div class="stat-row" style="color:#facc15;"><span>Study Coins Banked</span><strong id="coinsText">0 🪙</strong></div>
+      </div>
+      <div class="btn-group">
+        <button class="play-btn" id="startBtn">Make a Wish</button>
+        <a href="../../index.html" class="secondary-btn" id="hubReturnBtn" style="display:none;">Back to Hub</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const menuOverlay = document.getElementById("menuOverlay");
+    const startBtn = document.getElementById("startBtn");
+    const muteBtn = document.getElementById("muteBtn");
+
+    const StudyBridge = {
+      getCoins: () => parseInt(localStorage.getItem("studyCoins") || "0", 10),
+      getUpgrades: () => JSON.parse(localStorage.getItem("arcadeUpgrades") || "{}"),
+      addCoins: (amt) => {
+        const mult = StudyBridge.getUpgrades().doubleCoins ? 2 : 1;
+        const earned = amt * mult;
+        const total = StudyBridge.getCoins() + earned;
+        localStorage.setItem("studyCoins", total);
+        return { earned, total };
+      }
+    };
+
+    // Web Audio + Sound-Reactive Visualizer
+    let audioCtx = null, analyser = null, freqData = null, isMuted = false;
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 64;
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+        analyser.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+    muteBtn.addEventListener("click", () => { initAudio(); isMuted = !isMuted; muteBtn.textContent = isMuted ? "🔇" : "🔊"; });
+    function playSound(type) {
+      if (isMuted) return; initAudio();
+      const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(analyser);
+      if (type === "spark") {
+        osc.type = "triangle"; osc.frequency.setValueAtTime(760, now); osc.frequency.exponentialRampToValueAtTime(1320, now + 0.14);
+        gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.start(now); osc.stop(now + 0.14);
+      } else if (type === "wish") {
+        osc.type = "sine"; osc.frequency.setValueAtTime(659.25, now); osc.frequency.setValueAtTime(987.77, now + 0.07); osc.frequency.setValueAtTime(1318.5, now + 0.14);
+        gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.start(now); osc.stop(now + 0.3);
+      } else {
+        osc.type = "sawtooth"; osc.frequency.setValueAtTime(170, now); osc.frequency.linearRampToValueAtTime(65, now + 0.26);
+        gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        osc.start(now); osc.stop(now + 0.26);
+      }
+    }
+
+    let state = "MENU", score = 0, lives = 3, frame = 0, audioEnergy = 0;
+    let highScore = parseInt(localStorage.getItem("disneyHighScore") || "0", 10);
+    const wand = { x: 300, y: 695, targetX: 300 };
+    const keys = {};
+    let sparks = [], skyObjects = [], particles = [];
+    const stars = Array.from({ length: 65 }, () => ({ x: Math.random() * 600, y: Math.random() * 650, r: 0.6 + Math.random() * 1.8, p: Math.random() * 6 }));
+
+    function startGame() {
+      initAudio(); score = 0;
+      lives = 3 + (StudyBridge.getUpgrades().extraHeart ? 1 : 0);
+      sparks = []; skyObjects = []; particles = []; wand.x = 300; wand.targetX = 300;
+      state = "PLAYING"; menuOverlay.classList.add("hidden"); updateHUD();
+    }
+    startBtn.addEventListener("click", startGame);
+    function updateHUD() {
+      document.getElementById("scoreDisplay").textContent = `✨ ${score}`;
+      document.getElementById("livesDisplay").textContent = "👑".repeat(Math.max(0, lives));
+    }
+    function shootSpark() {
+      const maxSparks = StudyBridge.getUpgrades().rapidFire ? 6 : 3;
+      if (state === "PLAYING" && sparks.length < maxSparks) {
+        sparks.push({ x: wand.x, y: wand.y - 38 });
+        playSound("spark");
+      }
+    }
+
+    window.addEventListener("keydown", e => {
+      keys[e.code] = true;
+      if (e.code === "Space") { state === "PLAYING" ? shootSpark() : startGame(); }
+    });
+    window.addEventListener("keyup", e => keys[e.code] = false);
+    let moved = false;
+    function setTouch(cx) { const r = canvas.getBoundingClientRect(); wand.targetX = Math.max(55, Math.min(545, (cx - r.left) * (600 / r.width))); }
+    canvas.addEventListener("touchstart", e => { e.preventDefault(); initAudio(); moved = false; if (state === "PLAYING") setTouch(e.touches[0].clientX); }, { passive: false });
+    canvas.addEventListener("touchmove", e => { e.preventDefault(); moved = true; if (state === "PLAYING") setTouch(e.touches[0].clientX); }, { passive: false });
+    canvas.addEventListener("touchend", e => { e.preventDefault(); if (state === "PLAYING" && !moved) shootSpark(); }, { passive: false });
+
+    function fireworkBurst(x, y, col) {
+      for (let i = 0; i < 18; i++) {
+        const ang = (Math.PI * 2 * i) / 18;
+        const spd = 2 + Math.random() * 5;
+        particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 26, col });
+      }
+    }
+
+    function drawCastleBackground() {
+      // Twinkling Sound-Reactive Stars
+      stars.forEach(s => {
+        const alpha = Math.min(1, 0.3 + 0.6 * Math.abs(Math.sin(frame * 0.03 + s.p)) + audioEnergy * 0.45);
+        ctx.fillStyle = `rgba(254, 249, 195, ${alpha})`;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r + audioEnergy * 1.2, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Sound-Reactive Wishing Arc Over Castle
+      ctx.save();
+      ctx.strokeStyle = `rgba(253, 224, 71, ${0.15 + audioEnergy * 0.5})`;
+      ctx.lineWidth = 3 + audioEnergy * 5;
+      ctx.beginPath();
+      ctx.arc(300, 740, 230 + audioEnergy * 25, Math.PI * 1.12, Math.PI * 1.88);
+      ctx.stroke();
+      ctx.restore();
+
+      // Enchanted Castle Silhouette
+      ctx.fillStyle = "#080d24";
+      ctx.fillRect(190, 670, 220, 130);
+      ctx.fillRect(230, 610, 140, 60);
+      // Castle Spires
+      [
+        [205, 670, 205, 595],
+        [250, 610, 250, 540],
+        [300, 610, 300, 495],
+        [350, 610, 350, 540],
+        [395, 670, 395, 595]
+      ].forEach(([bx, by, tx, ty]) => {
+        ctx.beginPath(); ctx.moveTo(bx - 14, by); ctx.lineTo(tx, ty); ctx.lineTo(bx + 14, by); ctx.fill();
+      });
+    }
+
+    function drawMickeyEars(x, y) {
+      ctx.save(); ctx.translate(x, y);
+      // Classic Ears Silhouette + Gold Crown Accent
+      ctx.fillStyle = "#0f172a"; ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(-20, -18, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(20, -18, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 2, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Glowing Star Wand Tip
+      ctx.fillStyle = "#fde047"; ctx.shadowColor = "#fef08a"; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(0, -28, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function gameOver() {
+      state = "OVER";
+      if (score > highScore) { highScore = score; localStorage.setItem("disneyHighScore", highScore); }
+      const { earned, total } = StudyBridge.addCoins(Math.max(1, Math.floor(score / 3)));
+      document.getElementById("menuTitle").textContent = "Happily Ever After!";
+      document.getElementById("menuSubtitle").textContent = `You earned +${earned} Study Coins for your arcade bank!`;
+      document.getElementById("finalScore").textContent = score;
+      document.getElementById("highScoreText").textContent = highScore;
+      document.getElementById("coinsText").textContent = `${total} 🪙`;
+      document.getElementById("statsBox").style.display = "block";
+      startBtn.textContent = "Wish Again";
+      document.getElementById("hubReturnBtn").style.display = "inline-block";
+      menuOverlay.classList.remove("hidden");
+    }
+
+    function update() {
+      frame++;
+      if (analyser && freqData) {
+        analyser.getByteFrequencyData(freqData);
+        let s = 0; for (let i = 0; i < 16; i++) s += freqData[i];
+        audioEnergy = s / (16 * 255);
+      }
+      ctx.clearRect(0, 0, 600, 800);
+      drawCastleBackground();
+
+      if (state === "PLAYING") {
+        if (keys["ArrowLeft"]) wand.targetX = Math.max(55, wand.targetX - 9);
+        if (keys["ArrowRight"]) wand.targetX = Math.min(545, wand.targetX + 9);
+        wand.x += (wand.targetX - wand.x) * 0.24;
+
+        if (frame % 32 === 0) {
+          const r = Math.random();
+          skyObjects.push({
+            x: 55 + Math.random() * 490, y: -30,
+            type: r < 0.34 ? "thorn" : r < 0.5 ? "crown" : "star",
+            spd: 3.6 + Math.min(score * 0.07, 4.8)
+          });
+        }
+
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const sp = sparks[i]; sp.y -= 14;
+          ctx.save(); ctx.shadowColor = "#60a5fa"; ctx.shadowBlur = 16; ctx.fillStyle = "#dbeafe";
+          ctx.beginPath(); ctx.arc(sp.x, sp.y, 8, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+          if (sp.y < -20) sparks.splice(i, 1);
+        }
+
+        for (let i = skyObjects.length - 1; i >= 0; i--) {
+          const it = skyObjects[i]; it.y += it.spd;
+          ctx.save(); ctx.translate(it.x, it.y);
+          if (it.type === "thorn") {
+            ctx.fillStyle = "#581c87"; ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 2;
+            ctx.rotate(frame * 0.06); ctx.fillRect(-16, -16, 32, 32); ctx.strokeRect(-16, -16, 32, 32);
+          } else if (it.type === "crown") {
+            ctx.fillStyle = "#facc15"; ctx.shadowColor = "#fef08a"; ctx.shadowBlur = 14;
+            ctx.beginPath(); ctx.moveTo(-18, 10); ctx.lineTo(-18, -10); ctx.lineTo(-7, 0); ctx.lineTo(0, -14); ctx.lineTo(7, 0); ctx.lineTo(18, -10); ctx.lineTo(18, 10); ctx.fill();
+          } else {
+            ctx.fillStyle = "#38bdf8"; ctx.shadowColor = "#7dd3fc"; ctx.shadowBlur = 12;
+            ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+
+          let hit = false;
+          if (it.type === "thorn") {
+            for (let j = sparks.length - 1; j >= 0; j--) {
+              if (Math.hypot(it.x - sparks[j].x, it.y - sparks[j].y) < 30) {
+                score += 2; playSound("wish"); fireworkBurst(it.x, it.y, "#f472b6");
+                sparks.splice(j, 1); skyObjects.splice(i, 1); hit = true; updateHUD(); break;
+              }
+            }
+          }
+          if (hit) continue;
+
+          if (Math.abs(it.x - wand.x) < 42 && Math.abs(it.y - wand.y) < 38) {
+            if (it.type === "thorn") {
+              lives--; playSound("hurt"); fireworkBurst(wand.x, wand.y, "#ef4444"); updateHUD();
+              if (lives <= 0) { skyObjects.splice(i, 1); gameOver(); continue; }
+            } else {
+              score += it.type === "crown" ? 5 : 1;
+              playSound("wish"); fireworkBurst(it.x, it.y, "#fde047"); updateHUD();
+            }
+            skyObjects.splice(i, 1);
+          } else if (it.y > 830) skyObjects.splice(i, 1);
+        }
+        drawMickeyEars(wand.x, wand.y);
+      } else {
+        drawMickeyEars(300, 680 + Math.sin(frame * 0.05) * 8);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i]; p.x += p.vx; p.y += p.vy; p.life--;
+        ctx.fillStyle = p.col; ctx.globalAlpha = p.life / 26;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+      requestAnimationFrame(update);
+    }
+    update();
+  </script>
+</body>
+</html>
