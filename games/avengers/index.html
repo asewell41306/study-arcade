@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Avengers: Stark Tech Defense</title>
+  <title>Avengers: 360° Stark Defense</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     body {
-      margin: 0; background: #070913; color: #f8fafc;
+      margin: 0; background: #090612; color: #f8fafc;
       font-family: 'Segoe UI', system-ui, sans-serif;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       height: 100dvh; overflow: hidden; touch-action: none;
@@ -15,42 +15,52 @@
     .game-wrapper {
       position: relative; width: 95vw; max-width: 480px; aspect-ratio: 3 / 4; max-height: 86dvh;
       border-radius: 18px; overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.85), 0 0 32px rgba(239, 68, 68, 0.35);
-      border: 2px solid #facc15;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.85), 0 0 32px rgba(234, 179, 8, 0.35);
+      border: 2px solid rgba(234, 179, 8, 0.45);
     }
-    canvas { width: 100%; height: 100%; display: block; background: linear-gradient(180deg, #0b1120, #1e1b4b 60%, #31102f); }
+    canvas { width: 100%; height: 100%; display: block; background: radial-gradient(circle at center, #1e143d 0%, #090612 85%); }
     .hud-top {
       position: absolute; top: 12px; left: 12px; right: 12px;
       display: flex; justify-content: space-between; align-items: center; gap: 6px;
       pointer-events: none; z-index: 5;
     }
     .pill {
-      background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(8px);
-      border: 1px solid rgba(250, 204, 21, 0.25); padding: 6px 12px; border-radius: 999px;
-      font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px;
-      color: #f8fafc; text-decoration: none;
+      background: rgba(15, 10, 30, 0.85); backdrop-filter: blur(8px);
+      border: 1px solid rgba(250, 204, 21, 0.3); padding: 6px 11px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 5px;
+      color: #fef08a; text-decoration: none;
     }
     .hub-link { pointer-events: auto; }
+    .gauntlet-hud {
+      display: flex; align-items: center; gap: 4px;
+      background: rgba(15, 10, 30, 0.85); border: 1px solid rgba(250, 204, 21, 0.35);
+      padding: 6px 10px; border-radius: 999px;
+    }
+    .stone-dot {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    .stone-dot.active { transform: scale(1.2); border-color: #ffffff; }
     .icon-btn {
-      pointer-events: auto; background: rgba(15, 23, 42, 0.82);
-      border: 1px solid rgba(250, 204, 21, 0.25); color: #f8fafc;
-      border-radius: 50%; width: 34px; height: 34px; font-size: 15px; cursor: pointer; display: grid; place-items: center;
+      pointer-events: auto; background: rgba(15, 10, 30, 0.85);
+      border: 1px solid rgba(250, 204, 21, 0.3); color: #fef08a;
+      border-radius: 50%; width: 32px; height: 32px; font-size: 14px; cursor: pointer; display: grid; place-items: center;
     }
     .overlay {
-      position: absolute; inset: 0; background: rgba(7, 9, 19, 0.86); backdrop-filter: blur(6px);
+      position: absolute; inset: 0; background: rgba(9, 6, 18, 0.88); backdrop-filter: blur(6px);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       text-align: center; padding: 24px; transition: opacity 0.25s ease; z-index: 4;
     }
     .hidden { opacity: 0; pointer-events: none; }
     h1 {
       margin: 0 0 8px; font-size: 26px; text-transform: uppercase;
-      background: linear-gradient(90deg, #ef4444, #facc15, #38bdf8);
+      background: linear-gradient(90deg, #facc15, #ef4444, #38bdf8);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    p { margin: 0 0 20px; color: #cbd5e1; font-size: 14px; line-height: 1.5; max-width: 310px; }
+    p { margin: 0 0 20px; color: #cbd5e1; font-size: 14px; line-height: 1.5; max-width: 315px; }
     .btn-group { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
     .play-btn {
-      background: linear-gradient(135deg, #dc2626, #b91c1c); color: #fef08a; border: 1px solid #facc15;
+      background: linear-gradient(135deg, #eab308, #dc2626); color: white; border: none;
       padding: 12px 28px; font-size: 15px; font-weight: 800; border-radius: 999px; cursor: pointer;
     }
     .secondary-btn {
@@ -58,7 +68,7 @@
       padding: 12px 22px; font-size: 15px; font-weight: 600; border-radius: 999px; text-decoration: none;
     }
     .stats-box {
-      background: rgba(30, 41, 59, 0.78); border: 1px solid rgba(250, 204, 21, 0.25);
+      background: rgba(30, 20, 50, 0.82); border: 1px solid rgba(250, 204, 21, 0.28);
       border-radius: 14px; padding: 14px 22px; margin-bottom: 20px; width: 100%; max-width: 280px;
     }
     .stat-row { display: flex; justify-content: space-between; margin: 6px 0; font-size: 14px; }
@@ -69,15 +79,24 @@
     <canvas id="gameCanvas" width="600" height="800"></canvas>
     <div class="hud-top">
       <a href="../../index.html" class="pill hub-link">← Hub</a>
-      <div class="pill"><span id="scoreDisplay">🛡️ 0</span></div>
-      <div class="pill" id="livesDisplay">⚡⚡⚡</div>
+      <div class="pill"><span id="scoreDisplay">💎 0</span></div>
+      <div class="gauntlet-hud">
+        <span class="stone-dot" id="dot-power"></span>
+        <span class="stone-dot" id="dot-space"></span>
+        <span class="stone-dot" id="dot-reality"></span>
+        <span class="stone-dot" id="dot-soul"></span>
+        <span class="stone-dot" id="dot-time"></span>
+        <span class="stone-dot" id="dot-mind"></span>
+      </div>
+      <div class="pill" id="livesDisplay">🛡️🛡️🛡️</div>
       <button class="icon-btn" id="muteBtn">🔊</button>
     </div>
     <div class="overlay" id="menuOverlay">
-      <h1 id="menuTitle">Avengers: Stark Defense</h1>
-      <p id="menuSubtitle">Slide your Repulsor Gauntlet to deflect Ultron Drones with Vibranium Shields, fire Arc Beams (Tap/Space), and catch Infinity Cores!</p>
+      <h1 id="menuTitle">360° Stark Tower Defense</h1>
+      <p id="menuSubtitle">Rotate your Arc Core in the center (Aim with Mouse/Finger or Left/Right Arrows) and blast Chitauri attacking from all sides! Shoot or grab all 6 Infinity Stones to trigger an <strong>Infinity Snap</strong>.</p>
       <div class="stats-box" id="statsBox" style="display:none;">
-        <div class="stat-row"><span>Drones Stopped</span><strong id="finalScore">0</strong></div>
+        <div class="stat-row"><span>Defense Score</span><strong id="finalScore">0</strong></div>
+        <div class="stat-row"><span>Infinity Snaps</span><strong id="snapsText">0 🫰</strong></div>
         <div class="stat-row"><span>High Score</span><strong id="highScoreText">0</strong></div>
         <div class="stat-row" style="color:#facc15;"><span>Study Coins Banked</span><strong id="coinsText">0 🪙</strong></div>
       </div>
@@ -87,6 +106,8 @@
       </div>
     </div>
   </div>
+
+  <script src="../../shared/audio-fx.js"></script>
   <script>
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
@@ -94,188 +115,312 @@
     const startBtn = document.getElementById("startBtn");
     const muteBtn = document.getElementById("muteBtn");
 
-    const StudyBridge = {
-      getCoins: () => parseInt(localStorage.getItem("studyCoins") || "0", 10),
-      addCoins: (amt) => {
-        const mult = localStorage.getItem("upgrade2xCoins") === "true" ? 2 : 1;
-        const total = StudyBridge.getCoins() + amt * mult;
-        localStorage.setItem("studyCoins", total);
-        return { total, earned: amt * mult };
-      },
-      extraLife: () => localStorage.getItem("upgradeExtraLife") === "true" ? 1 : 0
-    };
+    muteBtn.addEventListener("click", () => {
+      muteBtn.blur();
+      const muted = ArcadeFX.toggleMute();
+      muteBtn.textContent = muted ? "🔇" : "🔊";
+    });
 
-    let audioCtx = null, isMuted = false;
-    function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume(); }
-    muteBtn.addEventListener("click", () => { initAudio(); isMuted = !isMuted; muteBtn.textContent = isMuted ? "🔇" : "🔊"; });
-    function playSound(type) {
-      if (isMuted) return; initAudio();
-      const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-      osc.connect(gain); gain.connect(audioCtx.destination);
-      if (type === "beam") {
-        osc.type = "sawtooth"; osc.frequency.setValueAtTime(920, now); osc.frequency.exponentialRampToValueAtTime(180, now + 0.16);
-        gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-        osc.start(now); osc.stop(now + 0.16);
-      } else if (type === "shield") {
-        osc.type = "triangle"; osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(1040, now + 0.12);
-        gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-        osc.start(now); osc.stop(now + 0.12);
-      } else if (type === "hit") {
-        osc.type = "square"; osc.frequency.setValueAtTime(160, now); osc.frequency.linearRampToValueAtTime(55, now + 0.28);
-        gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-        osc.start(now); osc.stop(now + 0.28);
+    const STONES = [
+      { id: "power",   name: "POWER STONE!",   col: "#a855f7", desc: "PIERCING BEAMS" },
+      { id: "space",   name: "SPACE STONE!",   col: "#38bdf8", desc: "RAPID FIRE" },
+      { id: "reality", name: "REALITY STONE!", col: "#ef4444", desc: "TRANSMUTE ALL" },
+      { id: "soul",    name: "SOUL STONE!",    col: "#f97316", desc: "+1 SHIELD" },
+      { id: "time",    name: "TIME STONE!",    col: "#22c55e", desc: "TIME FREEZE" },
+      { id: "mind",    name: "MIND STONE!",    col: "#facc15", desc: "+5 BONUS" }
+    ];
+
+    const CX = 300, CY = 420;
+    let state = "MENU", score = 0, lives = 3, maxLives = 3, snaps = 0, frame = 0, snapFlash = 0;
+    let highScore = parseInt(localStorage.getItem("avengersHighScore") || "0", 10);
+    let collectedStones = new Set();
+    let powerTimer = 0, spaceTimer = 0, timeTimer = 0;
+    let angle = -Math.PI / 2;
+    const keys = {};
+    let beams = [], threats = [], particles = [], popups = [];
+
+    function startGame() {
+      startBtn.blur(); // Prevents Spacebar from re-clicking this button!
+      ArcadeFX.initAudio();
+      ArcadeFX.startTheme("starwars");
+      score = 0; snaps = 0; snapFlash = 0;
+      maxLives = 3 + (ArcadeFX.StudyBridge.getUpgrades().extraHeart ? 1 : 0);
+      lives = maxLives;
+      collectedStones.clear();
+      powerTimer = 0; spaceTimer = 0; timeTimer = 0;
+      beams = []; threats = []; particles = []; popups = [];
+      state = "PLAYING";
+      menuOverlay.classList.add("hidden");
+      updateHUD();
+    }
+    startBtn.addEventListener("click", startGame);
+
+    function updateHUD() {
+      document.getElementById("scoreDisplay").textContent = `💎 ${score}`;
+      document.getElementById("livesDisplay").textContent = "🛡️".repeat(Math.max(0, lives));
+      STONES.forEach(st => {
+        const el = document.getElementById(`dot-${st.id}`);
+        if (collectedStones.has(st.id)) {
+          el.classList.add("active");
+          el.style.background = st.col;
+          el.style.boxShadow = `0 0 10px ${st.col}`;
+        } else {
+          el.classList.remove("active");
+          el.style.background = "rgba(255, 255, 255, 0.14)";
+          el.style.boxShadow = "none";
+        }
+      });
+    }
+
+    function spawnPopup(x, y, text, color) { popups.push({ x, y, text, color, life: 42 }); }
+    function spawnBurst(x, y, col, count = 16) {
+      for (let i = 0; i < count; i++) {
+        particles.push({ x, y, vx: (Math.random() - 0.5) * 9, vy: (Math.random() - 0.5) * 9, life: 24, col });
       }
     }
 
-    let state = "MENU", score = 0, lives = 3, frame = 0, shake = 0;
-    let highScore = parseInt(localStorage.getItem("avengersHighScore") || "0", 10);
-    const hero = { x: 300, y: 700, targetX: 300 };
-    const keys = {};
-    let beams = [], threats = [], particles = [];
+    function triggerInfinitySnap() {
+      snaps++; snapFlash = 26; score += 15;
+      ArcadeFX.playTone({ type: "sine", steps: [[440, 0], [660, 0.08], [880, 0.16], [1320, 0.24]], duration: 0.45, volume: 0.26 });
+      for (let i = threats.length - 1; i >= 0; i--) {
+        if (threats[i].type === "drone") {
+          score += 2;
+          spawnBurst(threats[i].x, threats[i].y, "#facc15", 14);
+          threats.splice(i, 1);
+        }
+      }
+      spawnPopup(CX, CY - 80, "🫰 INFINITY SNAP! +15", "#fde047");
+      collectedStones.clear();
+      updateHUD();
+    }
 
-    function startGame() {
-      initAudio(); score = 0; lives = 3 + StudyBridge.extraLife();
-      beams = []; threats = []; particles = [];
-      hero.x = 300; hero.targetX = 300; state = "PLAYING";
-      menuOverlay.classList.add("hidden"); updateHUD();
+    function applyStonePower(stone, x, y) {
+      collectedStones.add(stone.id);
+      ArcadeFX.playTone({ type: "sine", steps: [[620, 0], [930, 0.08]], duration: 0.22, volume: 0.22 });
+      spawnBurst(x, y, stone.col, 20);
+      spawnPopup(x, y, `${stone.name} (${stone.desc})`, stone.col);
+
+      if (stone.id === "power") { powerTimer = 480; score += 2; }
+      else if (stone.id === "space") { spaceTimer = 480; score += 2; }
+      else if (stone.id === "time") { timeTimer = 480; score += 2; }
+      else if (stone.id === "soul") { lives = Math.min(maxLives + 1, lives + 1); score += 2; }
+      else if (stone.id === "mind") { score += 5; }
+      else if (stone.id === "reality") {
+        let converted = 0;
+        for (let i = threats.length - 1; i >= 0; i--) {
+          if (threats[i].type === "drone") {
+            converted += 2;
+            spawnBurst(threats[i].x, threats[i].y, "#ef4444", 10);
+            threats.splice(i, 1);
+          }
+        }
+        score += Math.max(3, converted);
+      }
+
+      updateHUD();
+      if (collectedStones.size === 6) setTimeout(triggerInfinitySnap, 260);
     }
-    startBtn.addEventListener("click", startGame);
-    function updateHUD() {
-      document.getElementById("scoreDisplay").textContent = `🛡️ ${score}`;
-      document.getElementById("livesDisplay").textContent = "⚡".repeat(Math.max(0, lives));
-    }
+
     function fireRepulsor() {
-      if (state !== "PLAYING" || beams.length > 4) return;
-      beams.push({ x: hero.x, y: hero.y - 35 });
-      playSound("beam");
+      if (state !== "PLAYING") return;
+      const maxBeams = (ArcadeFX.StudyBridge.getUpgrades().rapidFire || spaceTimer > 0) ? 12 : 6;
+      if (beams.length >= maxBeams) return;
+      beams.push({
+        x: CX + Math.cos(angle) * 44,
+        y: CY + Math.sin(angle) * 44,
+        vx: Math.cos(angle) * 14,
+        vy: Math.sin(angle) * 14,
+        mega: powerTimer > 0
+      });
+      ArcadeFX.playTone({ type: "sawtooth", startFreq: powerTimer > 0 ? 620 : 900, endFreq: 180, duration: 0.13, volume: 0.15 });
     }
 
     window.addEventListener("keydown", e => {
       keys[e.code] = true;
-      if (e.code === "Space") { state === "PLAYING" ? fireRepulsor() : startGame(); }
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (state === "PLAYING") fireRepulsor();
+      }
     });
     window.addEventListener("keyup", e => keys[e.code] = false);
 
-    let moved = false;
-    function setTouch(cx) {
+    function aimAt(clientX, clientY) {
       const r = canvas.getBoundingClientRect();
-      hero.targetX = Math.max(55, Math.min(545, (cx - r.left) * (600 / r.width)));
-    }
-    canvas.addEventListener("touchstart", e => { e.preventDefault(); initAudio(); moved = false; if (state === "PLAYING") setTouch(e.touches[0].clientX); }, { passive: false });
-    canvas.addEventListener("touchmove", e => { e.preventDefault(); moved = true; if (state === "PLAYING") setTouch(e.touches[0].clientX); }, { passive: false });
-    canvas.addEventListener("touchend", e => { e.preventDefault(); if (state === "PLAYING" && !moved) fireRepulsor(); }, { passive: false });
-
-    function spawnBurst(x, y, col) {
-      for (let i = 0; i < 15; i++) particles.push({ x, y, vx: (Math.random() - 0.5) * 8, vy: (Math.random() - 0.5) * 8, life: 22, col });
+      const x = (clientX - r.left) * (600 / r.width);
+      const y = (clientY - r.top) * (800 / r.height);
+      angle = Math.atan2(y - CY, x - CX);
     }
 
-    function drawStarkHero(x, y) {
-      ctx.save(); ctx.translate(x, y);
-      // Vibranium Shield Aura
-      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(0, 0, 44, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
-      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(0, 0, 50, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
-
-      // Iron Man Helmet
-      ctx.fillStyle = "#dc2626";
-      ctx.beginPath(); ctx.roundRect(-22, -26, 44, 52, 16); ctx.fill();
-      ctx.fillStyle = "#facc15";
-      ctx.beginPath(); ctx.roundRect(-16, -16, 32, 34, 10); ctx.fill();
-      // Glowing Arc Eyes
-      ctx.fillStyle = "#e0f2fe"; ctx.shadowColor = "#38bdf8"; ctx.shadowBlur = 12;
-      ctx.fillRect(-13, -6, 10, 5); ctx.fillRect(3, -6, 10, 5);
-      ctx.restore();
-    }
-
-    function drawThreat(t) {
-      ctx.save(); ctx.translate(t.x, t.y);
-      if (t.type === "core") {
-        // Infinity Stone Core
-        ctx.shadowColor = "#facc15"; ctx.shadowBlur = 18;
-        ctx.fillStyle = "#fde047"; ctx.rotate(frame * 0.06);
-        ctx.fillRect(-14, -14, 28, 28);
-      } else {
-        // Ultron Sentry Drone
-        ctx.fillStyle = "#475569"; ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#ef4444"; ctx.shadowColor = "#ef4444"; ctx.shadowBlur = 10;
-        ctx.beginPath(); ctx.moveTo(-12, -4); ctx.lineTo(-3, 2); ctx.lineTo(-12, 4); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(12, -4); ctx.lineTo(3, 2); ctx.lineTo(12, 4); ctx.fill();
+    canvas.addEventListener("mousemove", e => { if (state === "PLAYING") aimAt(e.clientX, e.clientY); });
+    canvas.addEventListener("mousedown", e => {
+      if (state === "PLAYING") {
+        ArcadeFX.initAudio();
+        aimAt(e.clientX, e.clientY);
+        fireRepulsor();
       }
+    });
+    canvas.addEventListener("touchstart", e => {
+      e.preventDefault();
+      if (state === "PLAYING" && e.touches.length > 0) {
+        ArcadeFX.initAudio();
+        aimAt(e.touches[0].clientX, e.touches[0].clientY);
+        fireRepulsor();
+      }
+    }, { passive: false });
+    canvas.addEventListener("touchmove", e => {
+      e.preventDefault();
+      if (state === "PLAYING" && e.touches.length > 0) {
+        aimAt(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+
+    function drawCenterCore() {
+      ctx.save();
+      ctx.translate(CX, CY);
+
+      // Orbiting Collected Infinity Stones
+      let idx = 0;
+      collectedStones.forEach(id => {
+        const st = STONES.find(s => s.id === id);
+        const ang = frame * 0.05 + (idx * Math.PI) / 3;
+        ctx.fillStyle = st.col; ctx.shadowColor = st.col; ctx.shadowBlur = 12;
+        ctx.beginPath(); ctx.arc(Math.cos(ang) * 58, Math.sin(ang) * 58, 6, 0, Math.PI * 2); ctx.fill();
+        idx++;
+      });
+      ctx.shadowBlur = 0;
+
+      // Vibranium Shield Arc Facing Aim Direction
+      ctx.rotate(angle);
+      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(0, 0, 44, -0.55, 0.55); ctx.stroke();
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, 37, -0.45, 0.45); ctx.stroke();
+
+      // Repulsor Barrel
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(16, -6, 24, 12);
+      ctx.rotate(-angle);
+
+      // Stark Arc Reactor Core
+      ctx.fillStyle = "#0f172a"; ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#38bdf8"; ctx.shadowColor = "#38bdf8"; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
 
     function gameOver() {
       state = "OVER";
+      ArcadeFX.stopTheme();
       if (score > highScore) { highScore = score; localStorage.setItem("avengersHighScore", highScore); }
-      const res = StudyBridge.addCoins(Math.max(1, Math.floor(score / 3)));
+      const { earned, total } = ArcadeFX.StudyBridge.addCoins(Math.max(1, Math.floor(score / 3)));
       document.getElementById("menuTitle").textContent = "Earth Defended!";
-      document.getElementById("menuSubtitle").textContent = `You earned +${res.earned} Study Coins for your arcade bank!`;
+      document.getElementById("menuSubtitle").textContent = `You earned +${earned} Study Coins for your arcade bank!`;
       document.getElementById("finalScore").textContent = score;
+      document.getElementById("snapsText").textContent = `${snaps} 🫰`;
       document.getElementById("highScoreText").textContent = highScore;
-      document.getElementById("coinsText").textContent = `${res.total} 🪙`;
+      document.getElementById("coinsText").textContent = `${total} 🪙`;
       document.getElementById("statsBox").style.display = "block";
-      startBtn.textContent = "Deploy Again";
+      startBtn.textContent = "Defend Again";
       document.getElementById("hubReturnBtn").style.display = "inline-block";
       menuOverlay.classList.remove("hidden");
     }
 
     function update() {
       frame++;
-      ctx.save();
-      if (shake > 0) { shake--; ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10); }
-      ctx.clearRect(0, 0, 600, 800);
+      if (powerTimer > 0) powerTimer--;
+      if (spaceTimer > 0) spaceTimer--;
+      if (timeTimer > 0) timeTimer--;
 
-      // Avengers Tower Silhouette
-      ctx.fillStyle = "#090d1a";
-      ctx.fillRect(240, 560, 120, 240);
-      ctx.fillStyle = "rgba(56, 189, 248, 0.25)";
-      ctx.beginPath(); ctx.arc(300, 620, 28, 0, Math.PI * 2); ctx.stroke();
+      ctx.clearRect(0, 0, 600, 800);
+      ArcadeFX.drawEqualizer(ctx, 600, 800, "rgba(250, 204, 21, 0.22)", frame);
+
+      // Radar Rings
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
+      ctx.lineWidth = 1.5;
+      [140, 240, 340].forEach(r => { ctx.beginPath(); ctx.arc(CX, CY, r, 0, Math.PI * 2); ctx.stroke(); });
 
       if (state === "PLAYING") {
-        if (keys["ArrowLeft"]) hero.targetX = Math.max(55, hero.targetX - 9);
-        if (keys["ArrowRight"]) hero.targetX = Math.min(545, hero.targetX + 9);
-        hero.x += (hero.targetX - hero.x) * 0.25;
+        if (keys["ArrowLeft"] || keys["KeyA"]) angle -= 0.08;
+        if (keys["ArrowRight"] || keys["KeyD"]) angle += 0.08;
 
-        if (frame % 32 === 0) {
+        if (frame % 42 === 0) {
+          const spawnAng = Math.random() * Math.PI * 2;
+          const spawnDist = 470;
+          const isDrone = Math.random() < 0.62;
+          const missing = STONES.filter(s => !collectedStones.has(s.id));
+          const pool = missing.length > 0 ? missing : STONES;
+          const stone = pool[Math.floor(Math.random() * pool.length)];
+          const spd = (2.1 + Math.min(score * 0.03, 2.5)) * (isDrone ? 1 : 0.85);
+
           threats.push({
-            x: 50 + Math.random() * 500, y: -30,
-            type: Math.random() < 0.28 ? "core" : "drone",
-            spd: 3.8 + Math.min(score * 0.07, 5)
+            x: CX + Math.cos(spawnAng) * spawnDist,
+            y: CY + Math.sin(spawnAng) * spawnDist,
+            vx: -Math.cos(spawnAng) * spd,
+            vy: -Math.sin(spawnAng) * spd,
+            type: isDrone ? "drone" : "stone",
+            stone
           });
         }
 
         for (let i = beams.length - 1; i >= 0; i--) {
-          const b = beams[i]; b.y -= 15;
-          ctx.fillStyle = "#38bdf8"; ctx.shadowColor = "#38bdf8"; ctx.shadowBlur = 14;
-          ctx.fillRect(b.x - 4, b.y, 8, 28); ctx.shadowBlur = 0;
-          if (b.y < -30) beams.splice(i, 1);
+          const b = beams[i];
+          b.x += b.vx; b.y += b.vy;
+          ctx.save();
+          ctx.shadowColor = b.mega ? "#a855f7" : "#38bdf8";
+          ctx.shadowBlur = 16;
+          ctx.fillStyle = b.mega ? "#e9d5ff" : "#e0f2fe";
+          ctx.beginPath(); ctx.arc(b.x, b.y, b.mega ? 16 : 7, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          if (b.x < -30 || b.x > 630 || b.y < -30 || b.y > 830) beams.splice(i, 1);
         }
 
+        const timeScale = timeTimer > 0 ? 0.45 : 1;
         for (let i = threats.length - 1; i >= 0; i--) {
-          const t = threats[i]; t.y += t.spd; drawThreat(t);
+          const t = threats[i];
+          t.x += t.vx * (t.type === "drone" ? timeScale : 1);
+          t.y += t.vy * (t.type === "drone" ? timeScale : 1);
 
-          let hitBeam = false;
+          ctx.save(); ctx.translate(t.x, t.y);
           if (t.type === "drone") {
-            for (let j = beams.length - 1; j >= 0; j--) {
-              if (Math.hypot(t.x - beams[j].x, t.y - beams[j].y) < 30) {
-                score += 2; playSound("shield"); spawnBurst(t.x, t.y, "#facc15");
-                beams.splice(j, 1); threats.splice(i, 1); hitBeam = true; updateHUD(); break;
+            ctx.fillStyle = "#475569"; ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.shadowColor = t.stone.col; ctx.shadowBlur = 18; ctx.fillStyle = t.stone.col;
+            ctx.beginPath(); ctx.ellipse(0, 0, 12, 16, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(-3, -4, 3, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+
+          // Beam Collision (Shoots Drones OR Collects Stones at Range!)
+          let hitBeam = false;
+          for (let j = beams.length - 1; j >= 0; j--) {
+            const hitR = beams[j].mega ? 34 : 24;
+            if (Math.hypot(t.x - beams[j].x, t.y - beams[j].y) < hitR) {
+              if (t.type === "drone") {
+                score += 2;
+                ArcadeFX.playTone({ type: "square", startFreq: 165, endFreq: 50, duration: 0.2, volume: 0.2 });
+                spawnBurst(t.x, t.y, "#facc15", 12);
+                updateHUD();
+              } else {
+                applyStonePower(t.stone, t.x, t.y);
               }
+              if (!beams[j].mega) beams.splice(j, 1);
+              threats.splice(i, 1);
+              hitBeam = true;
+              break;
             }
           }
           if (hitBeam) continue;
 
-          if (Math.hypot(t.x - hero.x, t.y - hero.y) < 46) {
-            if (t.type === "core") {
-              score += 5; playSound("shield"); spawnBurst(t.x, t.y, "#fde047");
+          // Center Core Contact
+          if (Math.hypot(t.x - CX, t.y - CY) < 42) {
+            if (t.type === "stone") {
+              applyStonePower(t.stone, t.x, t.y);
             } else {
-              score += 1; playSound("shield"); spawnBurst(t.x, t.y, "#38bdf8"); // Deflected with Vibranium Shield!
-            }
-            threats.splice(i, 1); updateHUD();
-          } else if (t.y > 780) {
-            if (t.type === "drone") {
-              lives--; shake = 12; playSound("hit"); spawnBurst(t.x, 760, "#ef4444");
+              lives--;
+              ArcadeFX.playTone({ type: "sawtooth", startFreq: 160, endFreq: 55, duration: 0.28, volume: 0.22 });
+              spawnBurst(CX, CY, "#ef4444", 18);
               updateHUD();
               if (lives <= 0) { threats.splice(i, 1); gameOver(); continue; }
             }
@@ -284,15 +429,29 @@
         }
       }
 
-      drawStarkHero(hero.x, hero.y);
+      drawCenterCore();
 
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i]; p.x += p.vx; p.y += p.vy; p.life--;
-        ctx.fillStyle = p.col; ctx.globalAlpha = p.life / 22;
+        ctx.fillStyle = p.col; ctx.globalAlpha = p.life / 24;
         ctx.fillRect(p.x, p.y, 5, 5); ctx.globalAlpha = 1;
         if (p.life <= 0) particles.splice(i, 1);
       }
-      ctx.restore();
+
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const pop = popups[i]; pop.y -= 1.3; pop.life--;
+        ctx.fillStyle = pop.color; ctx.globalAlpha = Math.min(1, pop.life / 16);
+        ctx.font = "bold 16px Segoe UI"; ctx.textAlign = "center";
+        ctx.fillText(pop.text, pop.x, pop.y); ctx.globalAlpha = 1; ctx.textAlign = "left";
+        if (pop.life <= 0) popups.splice(i, 1);
+      }
+
+      if (snapFlash > 0) {
+        ctx.fillStyle = `rgba(253, 224, 71, ${(snapFlash / 26) * 0.55})`;
+        ctx.fillRect(0, 0, 600, 800);
+        snapFlash--;
+      }
+
       requestAnimationFrame(update);
     }
     update();
