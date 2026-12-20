@@ -3,6 +3,71 @@ window.ArcadeFX = (function () {
   let analyser = null;
   let freqData = null;
   let isMuted = false;
+  let bgInterval = null;
+  let stepIndex = 0;
+  let activeTheme = null;
+
+  // Synthesized Background Motifs (Note Frequency in Hz, Duration in Beats, Wave Type)
+  const THEMES = {
+    // Gentle pentatonic pluck inspired by "Leaves from the Vine" (ATLA)
+    atla: {
+      tempo: 460,
+      wave: "triangle",
+      vol: 0.08,
+      notes: [
+        [329.63, 1.5], [293.66, 0.5], [261.63, 2],
+        [329.63, 1.5], [293.66, 0.5], [220.00, 2],
+        [261.63, 1], [293.66, 1], [329.63, 1.5], [293.66, 0.5],
+        [261.63, 2], [0, 1]
+      ]
+    },
+    // Heroic Space Brass Motif (Star Wars)
+    starwars: {
+      tempo: 260,
+      wave: "sawtooth",
+      vol: 0.06,
+      notes: [
+        [196.00, 0.5], [196.00, 0.5], [196.00, 0.5],
+        [261.63, 2], [392.00, 2],
+        [349.23, 0.4], [329.63, 0.4], [293.66, 0.4], [523.25, 2], [392.00, 1],
+        [349.23, 0.4], [329.63, 0.4], [293.66, 0.4], [523.25, 2], [392.00, 1],
+        [0, 1]
+      ]
+    },
+    // Magical Celesta Waltz (Harry Potter)
+    hogwarts: {
+      tempo: 340,
+      wave: "sine",
+      vol: 0.09,
+      notes: [
+        [246.94, 1], [329.63, 1.5], [392.00, 0.5], [369.99, 1],
+        [329.63, 2], [493.88, 1], [440.00, 2.5], [369.99, 2.5],
+        [329.63, 1.5], [392.00, 0.5], [369.99, 1], [311.13, 2], [349.23, 1], [246.94, 2.5],
+        [0, 1]
+      ]
+    },
+    // 80s Analog Synth Arpeggio (Stranger Things)
+    strangerthings: {
+      tempo: 175,
+      wave: "sawtooth",
+      vol: 0.065,
+      notes: [
+        [130.81, 0.8], [164.81, 0.8], [196.00, 0.8], [246.94, 0.8],
+        [261.63, 0.8], [246.94, 0.8], [196.00, 0.8], [164.81, 0.8]
+      ]
+    },
+    // Upbeat Platformer Bounce (Mario)
+    mario: {
+      tempo: 190,
+      wave: "square",
+      vol: 0.055,
+      notes: [
+        [659.25, 0.7], [659.25, 0.7], [0, 0.7], [659.25, 0.7],
+        [0, 0.7], [523.25, 0.7], [659.25, 1.2], [783.99, 1.5],
+        [0, 1.2], [392.00, 1.5], [0, 1.5]
+      ]
+    }
+  };
 
   function initAudio() {
     if (!audioCtx) {
@@ -13,6 +78,45 @@ window.ArcadeFX = (function () {
       analyser.connect(audioCtx.destination);
     }
     if (audioCtx.state === "suspended") audioCtx.resume();
+  }
+
+  function startTheme(themeKey) {
+    initAudio();
+    if (activeTheme === themeKey && bgInterval) return;
+    stopTheme();
+    const theme = THEMES[themeKey];
+    if (!theme) return;
+    activeTheme = themeKey;
+    stepIndex = 0;
+
+    bgInterval = setInterval(() => {
+      if (isMuted || !audioCtx || audioCtx.state !== "running") return;
+      const [freq, durMult] = theme.notes[stepIndex % theme.notes.length];
+      stepIndex++;
+      if (freq > 0) {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = theme.wave;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.connect(gain);
+        gain.connect(analyser);
+
+        const noteSecs = (theme.tempo / 1000) * durMult * 0.9;
+        gain.gain.setValueAtTime(theme.vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + noteSecs);
+        osc.start(now);
+        osc.stop(now + noteSecs);
+      }
+    }, theme.tempo);
+  }
+
+  function stopTheme() {
+    if (bgInterval) {
+      clearInterval(bgInterval);
+      bgInterval = null;
+    }
+    activeTheme = null;
   }
 
   function toggleMute() {
@@ -64,7 +168,6 @@ window.ArcadeFX = (function () {
     }
   }
 
-  // Study Coin Bank & Armory Upgrades Bridge
   const StudyBridge = {
     getCoins: () => parseInt(localStorage.getItem("studyCoins") || "0", 10),
     getUpgrades: () => JSON.parse(localStorage.getItem("arcadeUpgrades") || "{}"),
@@ -77,5 +180,5 @@ window.ArcadeFX = (function () {
     }
   };
 
-  return { initAudio, toggleMute, playTone, getEnergy, drawEqualizer, StudyBridge };
+  return { initAudio, startTheme, stopTheme, toggleMute, playTone, getEnergy, drawEqualizer, StudyBridge };
 })();
