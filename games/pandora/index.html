@@ -25,16 +25,16 @@
       pointer-events: none; z-index: 5;
     }
     .pill {
-      background: rgba(6, 24, 44, 0.82); backdrop-filter: blur(8px);
-      border: 1px solid rgba(45, 212, 191, 0.3); padding: 6px 12px; border-radius: 999px;
-      font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px;
+      background: rgba(6, 24, 44, 0.85); backdrop-filter: blur(8px);
+      border: 1px solid rgba(45, 212, 191, 0.3); padding: 6px 11px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 5px;
       color: #ccfbf1; text-decoration: none;
     }
     .hub-link { pointer-events: auto; }
     .icon-btn {
-      pointer-events: auto; background: rgba(6, 24, 44, 0.82);
+      pointer-events: auto; background: rgba(6, 24, 44, 0.85);
       border: 1px solid rgba(45, 212, 191, 0.3); color: #ccfbf1;
-      border-radius: 50%; width: 34px; height: 34px; font-size: 15px; cursor: pointer; display: grid; place-items: center;
+      border-radius: 50%; width: 32px; height: 32px; font-size: 14px; cursor: pointer; display: grid; place-items: center;
     }
     .overlay {
       position: absolute; inset: 0; background: rgba(3, 11, 20, 0.86); backdrop-filter: blur(6px);
@@ -70,14 +70,16 @@
     <div class="hud-top">
       <a href="../../index.html" class="pill hub-link">← Hub</a>
       <div class="pill"><span id="scoreDisplay">🌿 0</span></div>
+      <div class="pill"><span id="waveDisplay">Wave 1</span></div>
       <div class="pill" id="livesDisplay">💠💠💠</div>
       <button class="icon-btn" id="muteBtn">🔊</button>
     </div>
     <div class="overlay" id="menuOverlay">
       <h1 id="menuTitle">Pandora: Ikran Sky-Flight</h1>
-      <p id="menuSubtitle">Soar through the Hallelujah Mountains! Thread your Banshee through Bioluminescent Vine Gates (+3) and bond with floating Eywa Woodsprites!</p>
+      <p id="menuSubtitle">Thread your Banshee through Bioluminescent Vine Gates (+3) and bond with Eywa Woodsprites (+2). Higher waves narrow the canyon gaps and shift floating rocks!</p>
       <div class="stats-box" id="statsBox" style="display:none;">
         <div class="stat-row"><span>Eywa Bond Score</span><strong id="finalScore">0</strong></div>
+        <div class="stat-row"><span>Wave Reached</span><strong id="finalWave">1</strong></div>
         <div class="stat-row"><span>High Score</span><strong id="highScoreText">0</strong></div>
         <div class="stat-row" style="color:#facc15;"><span>Study Coins Banked</span><strong id="coinsText">0 🪙</strong></div>
       </div>
@@ -98,11 +100,10 @@
 
     muteBtn.addEventListener("click", () => {
       muteBtn.blur();
-      const muted = ArcadeFX.toggleMute();
-      muteBtn.textContent = muted ? "🔇" : "🔊";
+      muteBtn.textContent = ArcadeFX.toggleMute() ? "🔇" : "🔊";
     });
 
-    let state = "MENU", score = 0, lives = 3, frame = 0, shake = 0;
+    let state = "MENU", score = 0, lives = 3, frame = 0, shake = 0, startTime = 0, currentWave = 1;
     let highScore = parseInt(localStorage.getItem("pandoraHighScore") || "0", 10);
     const ikran = { x: 300, y: 670, targetX: 300, tilt: 0, invuln: 0 };
     const keys = {};
@@ -113,25 +114,24 @@
       startBtn.blur();
       ArcadeFX.initAudio();
       ArcadeFX.startTheme("atla");
-      score = 0;
+      ArcadeFX.resetWave();
+      score = 0; currentWave = 1; startTime = performance.now();
       lives = 3 + (ArcadeFX.StudyBridge.getUpgrades().extraHeart ? 1 : 0);
       gates = []; sprites = []; particles = [];
       ikran.x = 300; ikran.targetX = 300; ikran.invuln = 0;
       state = "PLAYING";
       menuOverlay.classList.add("hidden");
-      updateHUD();
+      updateHUD(1);
     }
     startBtn.addEventListener("click", startGame);
 
-    function updateHUD() {
+    function updateHUD(wave = 1) {
       document.getElementById("scoreDisplay").textContent = `🌿 ${score}`;
+      document.getElementById("waveDisplay").textContent = `Wave ${wave}`;
       document.getElementById("livesDisplay").textContent = "💠".repeat(Math.max(0, lives));
     }
 
-    window.addEventListener("keydown", e => {
-      keys[e.code] = true;
-      if (e.code === "Space") e.preventDefault();
-    });
+    window.addEventListener("keydown", e => { keys[e.code] = true; if (e.code === "Space") e.preventDefault(); });
     window.addEventListener("keyup", e => keys[e.code] = false);
     function setTouch(cx) { const r = canvas.getBoundingClientRect(); ikran.targetX = Math.max(60, Math.min(540, (cx - r.left) * (600 / r.width))); }
     canvas.addEventListener("mousemove", e => { if (state === "PLAYING") setTouch(e.clientX); });
@@ -150,14 +150,15 @@
       ctx.restore();
     }
 
-    function gameOver() {
+    function gameOver(finalWave) {
       state = "OVER";
       ArcadeFX.stopTheme();
       if (score > highScore) { highScore = score; localStorage.setItem("pandoraHighScore", highScore); }
-      const { earned, total } = ArcadeFX.StudyBridge.addCoins(Math.max(1, Math.floor(score / 2)));
+      const { earned, total } = ArcadeFX.StudyBridge.addCoins(Math.max(1, Math.floor(score / 2)) + (finalWave - 1) * 2);
       document.getElementById("menuTitle").textContent = "Flight Complete!";
-      document.getElementById("menuSubtitle").textContent = `You earned +${earned} Study Coins for your arcade bank!`;
+      document.getElementById("menuSubtitle").textContent = `Survived to Wave ${finalWave} and earned +${earned} Study Coins!`;
       document.getElementById("finalScore").textContent = score;
+      document.getElementById("finalWave").textContent = finalWave;
       document.getElementById("highScoreText").textContent = highScore;
       document.getElementById("coinsText").textContent = `${total} 🪙`;
       document.getElementById("statsBox").style.display = "block";
@@ -173,34 +174,50 @@
       if (shake > 0) { shake--; ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10); }
       ctx.clearRect(0, 0, 600, 800);
 
-      // Bioluminescent Spores & Sound-Reactive Canopy Glow
       const energy = ArcadeFX.getEnergy();
       ctx.fillStyle = `rgba(94, 234, 212, ${0.3 + energy * 0.4})`;
       spores.forEach(s => { s.y += s.s; if (s.y > 800) s.y = 0; ctx.beginPath(); ctx.arc(s.x, s.y, s.r + energy * 1.5, 0, Math.PI * 2); ctx.fill(); });
 
       if (state === "PLAYING") {
-        if (keys["ArrowLeft"]) ikran.targetX = Math.max(60, ikran.targetX - 9);
-        if (keys["ArrowRight"]) ikran.targetX = Math.min(540, ikran.targetX + 9);
+        const elapsed = (performance.now() - startTime) / 1000;
+        const wState = ArcadeFX.getWaveState(elapsed, score);
+        currentWave = wState.wave;
+        updateHUD(currentWave);
+
+        if (keys["ArrowLeft"]) ikran.targetX = Math.max(60, ikran.targetX - 10);
+        if (keys["ArrowRight"]) ikran.targetX = Math.min(540, ikran.targetX + 10);
         const dx = ikran.targetX - ikran.x;
-        ikran.x += dx * 0.22;
+        ikran.x += dx * 0.24;
         ikran.tilt = Math.max(-0.22, Math.min(0.22, dx * 0.012));
 
-        const spd = 4.2 + Math.min(score * 0.06, 4.5);
+        const spd = 4.3 * wState.speedMult;
+        const spawnEvery = Math.max(38, Math.round(74 * wState.spawnMult));
+        const gapWidth = Math.max(115, 175 - (currentWave - 1) * 9);
 
-        // Spawn Floating Mountain Rock Gates with a Bioluminescent Gap to thread through!
-        if (frame % 75 === 0) {
+        if (frame % spawnEvery === 0) {
           const gapCenter = 150 + Math.random() * 300;
-          gates.push({ y: -30, gapX: gapCenter, gapW: 165, cleared: false });
+          const moving = currentWave >= 2;
+          gates.push({
+            y: -30,
+            baseGapX: gapCenter,
+            gapX: gapCenter,
+            gapW: gapWidth,
+            phase: Math.random() * Math.PI * 2,
+            moving,
+            cleared: false
+          });
           sprites.push({ x: gapCenter, y: -30 });
         }
 
         for (let i = gates.length - 1; i >= 0; i--) {
           const g = gates[i];
           g.y += spd;
+          if (g.moving) {
+            g.gapX = Math.max(110, Math.min(490, g.baseGapX + Math.sin(frame * 0.04 + g.phase) * Math.min(85, 25 + currentWave * 10)));
+          }
           const leftEnd = g.gapX - g.gapW / 2;
           const rightStart = g.gapX + g.gapW / 2;
 
-          // Left & Right Floating Rock Shelves
           ctx.fillStyle = "#1e293b";
           ctx.fillRect(0, g.y - 18, leftEnd, 36);
           ctx.fillRect(rightStart, g.y - 18, 600 - rightStart, 36);
@@ -208,42 +225,37 @@
           ctx.fillRect(0, g.y - 22, leftEnd, 6);
           ctx.fillRect(rightStart, g.y - 22, 600 - rightStart, 6);
 
-          // Glowing Vine Ring inside the Gap
           ctx.strokeStyle = g.cleared ? "#34d399" : "#f0abfc";
           ctx.lineWidth = 4;
           ctx.beginPath(); ctx.ellipse(g.gapX, g.y, g.gapW * 0.44, 18, 0, 0, Math.PI * 2); ctx.stroke();
 
           if (Math.abs(g.y - ikran.y) < 24) {
-            if (ikran.x - 28 < leftEnd || ikran.x + 28 > rightStart) {
+            if (ikran.x - 26 < leftEnd || ikran.x + 26 > rightStart) {
               if (ikran.invuln === 0) {
                 lives--; ikran.invuln = 55; shake = 14;
                 ArcadeFX.playTone({ type: "sawtooth", startFreq: 140, endFreq: 55, duration: 0.25, volume: 0.22 });
-                updateHUD();
-                if (lives <= 0) { gates.splice(i, 1); gameOver(); continue; }
+                updateHUD(currentWave);
+                if (lives <= 0) { gates.splice(i, 1); gameOver(currentWave); continue; }
               }
             } else if (!g.cleared) {
-              g.cleared = true;
-              score += 3;
+              g.cleared = true; score += 3;
               ArcadeFX.playTone({ type: "sine", startFreq: 540, endFreq: 810, duration: 0.16, volume: 0.18 });
-              updateHUD();
+              updateHUD(currentWave);
             }
           }
           if (g.y > 840) gates.splice(i, 1);
         }
 
         for (let i = sprites.length - 1; i >= 0; i--) {
-          const sp = sprites[i];
-          sp.y += spd;
-          ctx.save();
-          ctx.shadowColor = "#e879f9"; ctx.shadowBlur = 18; ctx.fillStyle = "#f5d0fe";
-          ctx.beginPath(); ctx.arc(sp.x, sp.y, 12, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
+          const sp = sprites[i]; sp.y += spd;
+          ctx.save(); ctx.shadowColor = "#e879f9"; ctx.shadowBlur = 18; ctx.fillStyle = "#f5d0fe";
+          ctx.beginPath(); ctx.arc(sp.x, sp.y, 12, 0, Math.PI * 2); ctx.fill(); ctx.restore();
 
           if (Math.hypot(sp.x - ikran.x, sp.y - ikran.y) < 42) {
             score += 2;
             ArcadeFX.playTone({ type: "sine", startFreq: 780, endFreq: 1170, duration: 0.18, volume: 0.2 });
             for (let k = 0; k < 14; k++) particles.push({ x: sp.x, y: sp.y, vx: (Math.random() - 0.5) * 7, vy: (Math.random() - 0.5) * 7, life: 20 });
-            sprites.splice(i, 1); updateHUD();
+            sprites.splice(i, 1); updateHUD(currentWave);
           } else if (sp.y > 840) sprites.splice(i, 1);
         }
 
@@ -251,6 +263,8 @@
       } else {
         drawIkran(300, 665 + Math.sin(frame * 0.05) * 8, 0);
       }
+
+      ArcadeFX.drawWaveBanner(ctx, 600);
 
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i]; p.x += p.vx; p.y += p.vy; p.life--;
