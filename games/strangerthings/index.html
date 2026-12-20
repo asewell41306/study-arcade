@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stranger Things: Hawkins 4-Lane Escape</title>
+  <title>Mushroom Kingdom Dash</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     body {
-      margin: 0; background: #070308; color: #f8fafc;
+      margin: 0; background: #0b132b; color: #f8fafc;
       font-family: 'Segoe UI', system-ui, sans-serif;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       height: 100dvh; overflow: hidden; touch-action: none;
@@ -15,49 +15,50 @@
     .game-wrapper {
       position: relative; width: 95vw; max-width: 480px; aspect-ratio: 3 / 4; max-height: 86dvh;
       border-radius: 18px; overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.9), 0 0 32px rgba(220, 38, 38, 0.4);
-      border: 2px solid rgba(220, 38, 38, 0.5);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.85), 0 0 32px rgba(56, 189, 248, 0.35);
+      border: 2px solid #facc15;
     }
-    canvas { width: 100%; height: 100%; display: block; background: #09040e; }
+    canvas { width: 100%; height: 100%; display: block; background: linear-gradient(180deg, #0284c7 0%, #38bdf8 65%, #7dd3fc 100%); }
     .hud-top {
       position: absolute; top: 12px; left: 12px; right: 12px;
       display: flex; justify-content: space-between; align-items: center; gap: 6px;
       pointer-events: none; z-index: 5;
     }
     .pill {
-      background: rgba(20, 8, 25, 0.85); backdrop-filter: blur(8px);
-      border: 1px solid rgba(239, 68, 68, 0.35); padding: 6px 12px; border-radius: 999px;
-      font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px;
-      color: #fecaca; text-decoration: none;
+      background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.2); padding: 6px 11px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 5px;
+      color: #f8fafc; text-decoration: none;
     }
     .hub-link { pointer-events: auto; }
     .icon-btn {
-      pointer-events: auto; background: rgba(20, 8, 25, 0.85);
-      border: 1px solid rgba(239, 68, 68, 0.35); color: #fecaca;
-      border-radius: 50%; width: 34px; height: 34px; font-size: 15px; cursor: pointer; display: grid; place-items: center;
+      pointer-events: auto; background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.2); color: #f8fafc;
+      border-radius: 50%; width: 32px; height: 32px; font-size: 14px; cursor: pointer; display: grid; place-items: center;
     }
     .overlay {
-      position: absolute; inset: 0; background: rgba(7, 3, 8, 0.88); backdrop-filter: blur(6px);
+      position: absolute; inset: 0; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(6px);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       text-align: center; padding: 24px; transition: opacity 0.25s ease; z-index: 4;
     }
     .hidden { opacity: 0; pointer-events: none; }
     h1 {
-      margin: 0 0 8px; font-size: 26px; text-transform: uppercase;
-      color: #ef4444; text-shadow: 0 0 15px rgba(239, 68, 68, 0.7);
+      margin: 0 0 8px; font-size: 26px;
+      background: linear-gradient(90deg, #ef4444, #facc15, #22c55e);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    p { margin: 0 0 20px; color: #cbd5e1; font-size: 14px; line-height: 1.5; max-width: 310px; }
+    p { margin: 0 0 20px; color: #e2e8f0; font-size: 14px; line-height: 1.5; max-width: 310px; }
     .btn-group { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
     .play-btn {
-      background: linear-gradient(135deg, #dc2626, #991b1b); color: white; border: none;
+      background: linear-gradient(135deg, #ef4444, #dc2626); color: white; border: none;
       padding: 12px 28px; font-size: 15px; font-weight: 700; border-radius: 999px; cursor: pointer;
     }
     .secondary-btn {
-      background: rgba(30, 27, 75, 0.85); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(30, 41, 59, 0.85); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.3);
       padding: 12px 22px; font-size: 15px; font-weight: 600; border-radius: 999px; text-decoration: none;
     }
     .stats-box {
-      background: rgba(30, 12, 35, 0.8); border: 1px solid rgba(239, 68, 68, 0.3);
+      background: rgba(30, 41, 59, 0.8); border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 14px; padding: 14px 22px; margin-bottom: 20px; width: 100%; max-width: 280px;
     }
     .stat-row { display: flex; justify-content: space-between; margin: 6px 0; font-size: 14px; }
@@ -68,20 +69,22 @@
     <canvas id="gameCanvas" width="600" height="800"></canvas>
     <div class="hud-top">
       <a href="../../index.html" class="pill hub-link">← Hub</a>
-      <div class="pill"><span id="scoreDisplay">🧇 0</span></div>
-      <div class="pill" id="livesDisplay">🚲🚲🚲</div>
+      <div class="pill"><span id="scoreDisplay">🪙 0</span></div>
+      <div class="pill"><span id="waveDisplay" style="color:#facc15;">Wave 1</span></div>
+      <div class="pill" id="livesDisplay">🍄🍄🍄</div>
       <button class="icon-btn" id="muteBtn">🔊</button>
     </div>
     <div class="overlay" id="menuOverlay">
-      <h1 id="menuTitle">Hawkins 4-Lane Escape</h1>
-      <p id="menuSubtitle">Tap Left/Right side of the road (or press Left/Right Arrows) to snap between 4 lanes! Dodge Demogorgon Rifts and grab Eggo Waffles &amp; Walkman Tapes.</p>
+      <h1 id="menuTitle">Mushroom Kingdom Dash</h1>
+      <p id="menuSubtitle">Tap Screen (or Space / Up) to jump over Warp Pipes, stomp Goombas (+2), and watch out for bouncing Paratroopas in Wave 3+!</p>
       <div class="stats-box" id="statsBox" style="display:none;">
-        <div class="stat-row"><span>Waffles &amp; Tapes</span><strong id="finalScore">0</strong></div>
+        <div class="stat-row"><span>Kingdom Score</span><strong id="finalScore">0</strong></div>
+        <div class="stat-row"><span>Wave Reached</span><strong id="finalWave">1</strong></div>
         <div class="stat-row"><span>High Score</span><strong id="highScoreText">0</strong></div>
         <div class="stat-row" style="color:#facc15;"><span>Study Coins Banked</span><strong id="coinsText">0 🪙</strong></div>
       </div>
       <div class="btn-group">
-        <button class="play-btn" id="startBtn">Enter Hawkins</button>
+        <button class="play-btn" id="startBtn">Let's-a Go!</button>
         <a href="../../index.html" class="secondary-btn" id="hubReturnBtn" style="display:none;">Back to Hub</a>
       </div>
     </div>
@@ -97,155 +100,148 @@
 
     muteBtn.addEventListener("click", () => {
       muteBtn.blur();
-      const muted = ArcadeFX.toggleMute();
-      muteBtn.textContent = muted ? "🔇" : "🔊";
+      muteBtn.textContent = ArcadeFX.toggleMute() ? "🔇" : "🔊";
     });
 
-    const LANES = [120, 240, 360, 480];
-    let state = "MENU", score = 0, lives = 3, frame = 0;
-    let highScore = parseInt(localStorage.getItem("stHighScore") || "0", 10);
-    let currentLane = 1;
-    let bikeX = LANES[1];
-    let items = [];
+    function playSound(type) {
+      if (type === "jump") ArcadeFX.playTone({ type: "square", startFreq: 320, endFreq: 680, duration: 0.14, volume: 0.15 });
+      else if (type === "coin") ArcadeFX.playTone({ type: "square", steps: [[987.77, 0], [1318.5, 0.06]], duration: 0.2, volume: 0.16 });
+      else ArcadeFX.playTone({ type: "square", startFreq: 220, endFreq: 80, duration: 0.25, volume: 0.2 });
+    }
+
+    const GROUND_Y = 670;
+    let state = "MENU", score = 0, lives = 3, frame = 0, startTime = 0, currentWave = 1;
+    let highScore = parseInt(localStorage.getItem("marioHighScore") || "0", 10);
+    const runner = { x: 130, y: GROUND_Y, vy: 0, onGround: true, invuln: 0 };
+    let entities = [];
 
     function startGame() {
       startBtn.blur();
       ArcadeFX.initAudio();
-      ArcadeFX.startTheme("strangerthings");
-      score = 0;
+      ArcadeFX.startTheme("mario");
+      ArcadeFX.resetWave();
+      score = 0; currentWave = 1; startTime = performance.now();
       lives = 3 + (ArcadeFX.StudyBridge.getUpgrades().extraHeart ? 1 : 0);
-      currentLane = 1; bikeX = LANES[1];
-      items = [];
-      state = "PLAYING";
-      menuOverlay.classList.add("hidden");
-      updateHUD();
+      entities = []; runner.y = GROUND_Y; runner.vy = 0; runner.onGround = true; runner.invuln = 0;
+      state = "PLAYING"; menuOverlay.classList.add("hidden"); updateHUD(1);
     }
     startBtn.addEventListener("click", startGame);
 
-    function updateHUD() {
-      document.getElementById("scoreDisplay").textContent = `🧇 ${score}`;
-      document.getElementById("livesDisplay").textContent = "🚲".repeat(Math.max(0, lives));
+    function updateHUD(wave = 1) {
+      document.getElementById("scoreDisplay").textContent = `🪙 ${score}`;
+      document.getElementById("waveDisplay").textContent = `Wave ${wave}`;
+      document.getElementById("livesDisplay").textContent = "🍄".repeat(Math.max(0, lives));
     }
 
-    function switchLane(dir) {
-      if (state !== "PLAYING") return;
-      currentLane = Math.max(0, Math.min(3, currentLane + dir));
-      ArcadeFX.playTone({ type: "triangle", startFreq: 320, endFreq: 480, duration: 0.08, volume: 0.12 });
+    function jump() {
+      if (state === "PLAYING" && runner.onGround) {
+        runner.vy = -17.5; runner.onGround = false; playSound("jump");
+      }
     }
 
     window.addEventListener("keydown", e => {
-      if (e.code === "ArrowLeft" || e.code === "KeyA") switchLane(-1);
-      if (e.code === "ArrowRight" || e.code === "KeyD") switchLane(1);
+      if (e.code === "Space" || e.code === "ArrowUp") {
+        e.preventDefault();
+        if (state === "PLAYING") jump();
+      }
     });
+    canvas.addEventListener("mousedown", () => { ArcadeFX.initAudio(); jump(); });
+    canvas.addEventListener("touchstart", e => { e.preventDefault(); ArcadeFX.initAudio(); jump(); }, { passive: false });
 
-    canvas.addEventListener("mousedown", e => {
-      if (state !== "PLAYING") return;
-      ArcadeFX.initAudio();
-      const r = canvas.getBoundingClientRect();
-      const clickX = (e.clientX - r.left) * (600 / r.width);
-      switchLane(clickX < 300 ? -1 : 1);
-    });
-    canvas.addEventListener("touchstart", e => {
-      e.preventDefault();
-      if (state !== "PLAYING" || e.touches.length === 0) return;
-      ArcadeFX.initAudio();
-      const r = canvas.getBoundingClientRect();
-      const tapX = (e.touches[0].clientX - r.left) * (600 / r.width);
-      switchLane(tapX < 300 ? -1 : 1);
-    }, { passive: false });
+    function drawRunner() {
+      if (runner.invuln > 0 && Math.floor(frame / 4) % 2 === 0) return;
+      ctx.save(); ctx.translate(runner.x, runner.y);
+      ctx.fillStyle = "#2563eb"; ctx.fillRect(-16, -24, 32, 24);
+      ctx.fillStyle = "#ef4444"; ctx.fillRect(-18, -38, 36, 16);
+      ctx.fillStyle = "#fde68a"; ctx.beginPath(); ctx.arc(0, -48, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(0, -52, 16, Math.PI, 0); ctx.fill();
+      ctx.fillRect(0, -54, 22, 5);
+      ctx.restore();
+    }
 
-    function gameOver() {
+    function gameOver(finalWave) {
       state = "OVER";
       ArcadeFX.stopTheme();
-      if (score > highScore) { highScore = score; localStorage.setItem("stHighScore", highScore); }
-      const { earned, total } = ArcadeFX.StudyBridge.addCoins(Math.max(1, Math.floor(score / 2)));
-      document.getElementById("menuTitle").textContent = "Escaped the Rift!";
-      document.getElementById("menuSubtitle").textContent = `You earned +${earned} Study Coins for your arcade bank!`;
+      if (score > highScore) { highScore = score; localStorage.setItem("marioHighScore", highScore); }
+      const { earned, total } = ArcadeFX.StudyBridge.addCoins(Math.max(1, Math.floor(score / 2)) + (finalWave - 1) * 2);
+      document.getElementById("menuTitle").textContent = "Course Clear!";
+      document.getElementById("menuSubtitle").textContent = `Survived to Wave ${finalWave} and earned +${earned} Study Coins!`;
       document.getElementById("finalScore").textContent = score;
+      document.getElementById("finalWave").textContent = finalWave;
       document.getElementById("highScoreText").textContent = highScore;
       document.getElementById("coinsText").textContent = `${total} 🪙`;
       document.getElementById("statsBox").style.display = "block";
-      startBtn.textContent = "Ride Again";
+      startBtn.textContent = "Run Again";
       document.getElementById("hubReturnBtn").style.display = "inline-block";
       menuOverlay.classList.remove("hidden");
     }
 
     function update() {
-      frame++;
+      frame++; if (runner.invuln > 0) runner.invuln--;
       ctx.clearRect(0, 0, 600, 800);
 
-      // 4-Lane Asphalt Highway & Scrolling Dashed Dividers
-      ctx.fillStyle = "#120a18";
-      ctx.fillRect(60, 0, 480, 800);
-      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 4;
-      ctx.strokeRect(60, -10, 480, 820);
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(140, 140, 30, 0, Math.PI * 2); ctx.arc(175, 140, 36, 0, Math.PI * 2); ctx.arc(210, 140, 28, 0, Math.PI * 2); ctx.fill();
 
-      ctx.strokeStyle = "rgba(248, 250, 252, 0.22)";
-      ctx.lineWidth = 3;
-      ctx.setLineDash([28, 28]);
-      ctx.lineDashOffset = -(frame * 8);
-      [180, 300, 420].forEach(lx => {
-        ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, 800); ctx.stroke();
-      });
-      ctx.setLineDash([]);
-
-      ArcadeFX.drawEqualizer(ctx, 600, 800, "rgba(239, 68, 68, 0.25)", frame);
+      ctx.fillStyle = "#16a34a"; ctx.fillRect(0, GROUND_Y, 600, 22);
+      ctx.fillStyle = "#92400e"; ctx.fillRect(0, GROUND_Y + 22, 600, 110);
 
       if (state === "PLAYING") {
-        bikeX += (LANES[currentLane] - bikeX) * 0.35;
+        const elapsed = (performance.now() - startTime) / 1000;
+        const wState = ArcadeFX.getWaveState(elapsed, score);
+        currentWave = wState.wave;
+        updateHUD(currentWave);
 
-        if (frame % 26 === 0) {
-          const lane = Math.floor(Math.random() * 4);
+        const speed = 6.5 * wState.speedMult;
+        const spawnEvery = Math.max(26, Math.round(54 * wState.spawnMult));
+
+        runner.vy += 0.85;
+        runner.y += runner.vy;
+        if (runner.y >= GROUND_Y) { runner.y = GROUND_Y; runner.vy = 0; runner.onGround = true; }
+
+        if (frame % spawnEvery === 0) {
           const r = Math.random();
-          items.push({
-            lane,
-            x: LANES[lane],
-            y: -30,
-            type: r < 0.45 ? "rift" : r < 0.6 ? "tape" : "waffle",
-            spd: 6.2 + Math.min(score * 0.1, 6)
-          });
+          if (r < 0.35) entities.push({ x: 640, y: GROUND_Y, type: "pipe", h: 55 + Math.random() * 40 });
+          else if (r < 0.72) entities.push({ x: 640, y: GROUND_Y, type: "goomba", hopper: currentWave >= 3 && Math.random() < 0.45, phase: Math.random() * 6 });
+          else entities.push({ x: 640, y: GROUND_Y - 120 - Math.random() * 70, type: "coin" });
         }
 
-        for (let i = items.length - 1; i >= 0; i--) {
-          const it = items[i];
-          it.y += it.spd;
-          ctx.save(); ctx.translate(it.x, it.y);
-          if (it.type === "rift") {
-            ctx.shadowColor = "#ef4444"; ctx.shadowBlur = 18; ctx.fillStyle = "#dc2626";
-            ctx.beginPath(); ctx.ellipse(0, 0, 28, 16, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = "#000000"; ctx.beginPath(); ctx.ellipse(0, 0, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
-          } else if (it.type === "tape") {
-            ctx.fillStyle = "#38bdf8"; ctx.fillRect(-18, -12, 36, 24);
-            ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(-7, 0, 4, 0, Math.PI * 2); ctx.arc(7, 0, 4, 0, Math.PI * 2); ctx.fill();
-          } else {
-            ctx.fillStyle = "#f59e0b"; ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = "#b45309"; ctx.lineWidth = 2; ctx.strokeRect(-9, -9, 18, 18);
-          }
-          ctx.restore();
-
-          if (it.lane === currentLane && Math.abs(it.y - 680) < 34) {
-            if (it.type === "rift") {
-              lives--;
-              ArcadeFX.playTone({ type: "sawtooth", startFreq: 130, endFreq: 50, duration: 0.25, volume: 0.22 });
-              items.splice(i, 1); updateHUD();
-              if (lives <= 0) { gameOver(); continue; }
-            } else {
-              score += it.type === "tape" ? 4 : 1;
-              ArcadeFX.playTone({ type: "sine", startFreq: it.type === "tape" ? 760 : 540, endFreq: 980, duration: 0.14, volume: 0.18 });
-              items.splice(i, 1); updateHUD();
+        for (let i = entities.length - 1; i >= 0; i--) {
+          const en = entities[i]; en.x -= speed;
+          if (en.type === "pipe") {
+            ctx.fillStyle = "#15803d"; ctx.fillRect(en.x - 24, GROUND_Y - en.h, 48, en.h);
+            ctx.fillStyle = "#22c55e"; ctx.fillRect(en.x - 28, GROUND_Y - en.h, 56, 16);
+            if (runner.invuln === 0 && Math.abs(en.x - runner.x) < 34 && runner.y > GROUND_Y - en.h + 8) {
+              lives--; runner.invuln = 55; playSound("hit"); entities.splice(i, 1); updateHUD(currentWave);
+              if (lives <= 0) { gameOver(currentWave); continue; }
             }
-          } else if (it.y > 830) items.splice(i, 1);
+          } else if (en.type === "goomba") {
+            const hopY = en.hopper ? Math.abs(Math.sin(frame * 0.1 + en.phase)) * 65 : 0;
+            const gy = GROUND_Y - hopY;
+            ctx.fillStyle = en.hopper ? "#dc2626" : "#78350f";
+            ctx.beginPath(); ctx.arc(en.x, gy - 18, 20, Math.PI, 0); ctx.fill();
+            ctx.fillStyle = "#fde68a"; ctx.fillRect(en.x - 10, gy - 18, 20, 14);
+            if (Math.abs(en.x - runner.x) < 34 && Math.abs((gy - 18) - (runner.y - 24)) < 36) {
+              if (runner.vy > 0 && runner.y < gy - 10) {
+                score += en.hopper ? 3 : 2; runner.vy = -12; playSound("coin"); entities.splice(i, 1); updateHUD(currentWave);
+              } else if (runner.invuln === 0) {
+                lives--; runner.invuln = 55; playSound("hit"); entities.splice(i, 1); updateHUD(currentWave);
+                if (lives <= 0) { gameOver(currentWave); continue; }
+              }
+            }
+          } else {
+            ctx.fillStyle = "#facc15"; ctx.strokeStyle = "#ca8a04"; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.ellipse(en.x, en.y, 12, 17, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            if (Math.abs(en.x - runner.x) < 36 && Math.abs(en.y - (runner.y - 26)) < 40) {
+              score++; playSound("coin"); entities.splice(i, 1); updateHUD(currentWave);
+            }
+          }
+          if (en.x < -60) entities.splice(i, 1);
         }
       }
 
-      // Bike & Headlight Cone
-      ctx.save(); ctx.translate(bikeX, 680);
-      ctx.fillStyle = "rgba(254, 240, 138, 0.14)";
-      ctx.beginPath(); ctx.moveTo(0, -25); ctx.lineTo(-42, -170); ctx.lineTo(42, -170); ctx.fill();
-      ctx.fillStyle = "#ef4444"; ctx.fillRect(-5, -24, 10, 48);
-      ctx.fillStyle = "#cbd5e1"; ctx.fillRect(-18, -14, 36, 4);
-      ctx.restore();
-
+      drawRunner();
+      ArcadeFX.drawWaveBanner(ctx, 600);
       requestAnimationFrame(update);
     }
     update();
