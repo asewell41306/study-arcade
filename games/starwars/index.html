@@ -15,8 +15,8 @@
     .game-wrapper {
       position: relative; width: 95vw; max-width: 480px; aspect-ratio: 3 / 4; max-height: 86dvh;
       border-radius: 18px; overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.85), 0 0 30px rgba(239, 68, 68, 0.3);
-      border: 2px solid rgba(239, 68, 68, 0.4);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.85), 0 0 32px rgba(239, 68, 68, 0.35);
+      border: 2px solid rgba(239, 68, 68, 0.45);
     }
     canvas { width: 100%; height: 100%; display: block; background: #04060c; }
     .hud-top {
@@ -75,7 +75,7 @@
     </div>
     <div class="overlay" id="menuOverlay">
       <h1 id="menuTitle">Trench Run: Rebel Strike</h1>
-      <p id="menuSubtitle">Drag or use Arrows to pilot your X-Wing. Tap or press Space to fire twin red lasers at TIE Fighters and asteroids!</p>
+      <p id="menuSubtitle">Drag or use Arrows to pilot your X-Wing. Tap or press Space to fire twin red lasers and light up the trench frequency grid!</p>
       <div class="stats-box" id="statsBox" style="display:none;">
         <div class="stat-row"><span>Targets Destroyed</span><strong id="finalScore">0</strong></div>
         <div class="stat-row"><span>High Score</span><strong id="highScoreText">0</strong></div>
@@ -87,6 +87,8 @@
       </div>
     </div>
   </div>
+
+  <script src="../../shared/audio-fx.js"></script>
   <script>
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
@@ -94,29 +96,16 @@
     const startBtn = document.getElementById("startBtn");
     const muteBtn = document.getElementById("muteBtn");
 
-    const StudyBridge = {
-      getCoins: () => parseInt(localStorage.getItem("studyCoins") || "0", 10),
-      addCoins: (amt) => { const t = StudyBridge.getCoins() + amt; localStorage.setItem("studyCoins", t); return t; }
-    };
+    muteBtn.addEventListener("click", () => {
+      const muted = ArcadeFX.toggleMute();
+      muteBtn.textContent = muted ? "🔇" : "🔊";
+    });
 
-    let audioCtx = null, isMuted = false;
-    function initAudio() {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-    }
-    muteBtn.addEventListener("click", () => { initAudio(); isMuted = !isMuted; muteBtn.textContent = isMuted ? "🔇" : "🔊"; });
     function playSound(type) {
-      if (isMuted) return; initAudio();
-      const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-      osc.connect(gain); gain.connect(audioCtx.destination);
       if (type === "laser") {
-        osc.type = "sawtooth"; osc.frequency.setValueAtTime(980, now); osc.frequency.exponentialRampToValueAtTime(220, now + 0.12);
-        gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-        osc.start(now); osc.stop(now + 0.12);
+        ArcadeFX.playTone({ type: "sawtooth", startFreq: 980, endFreq: 210, duration: 0.13, volume: 0.15 });
       } else if (type === "boom") {
-        osc.type = "square"; osc.frequency.setValueAtTime(160, now); osc.frequency.exponentialRampToValueAtTime(45, now + 0.25);
-        gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-        osc.start(now); osc.stop(now + 0.25);
+        ArcadeFX.playTone({ type: "square", startFreq: 165, endFreq: 42, duration: 0.26, volume: 0.22 });
       }
     }
 
@@ -128,17 +117,25 @@
     const stars = Array.from({ length: 70 }, () => ({ x: Math.random() * 600, y: Math.random() * 800, s: 2 + Math.random() * 5 }));
 
     function startGame() {
-      initAudio(); score = 0; lives = 3; lasers = []; enemies = []; particles = [];
-      ship.x = 300; ship.targetX = 300; state = "PLAYING";
-      menuOverlay.classList.add("hidden"); updateHUD();
+      ArcadeFX.initAudio();
+      score = 0;
+      lives = 3 + (ArcadeFX.StudyBridge.getUpgrades().extraHeart ? 1 : 0);
+      lasers = []; enemies = []; particles = [];
+      ship.x = 300; ship.targetX = 300;
+      state = "PLAYING";
+      menuOverlay.classList.add("hidden");
+      updateHUD();
     }
     startBtn.addEventListener("click", startGame);
+
     function updateHUD() {
       document.getElementById("scoreDisplay").textContent = `🚀 ${score}`;
       document.getElementById("livesDisplay").textContent = "🛡️".repeat(Math.max(0, lives));
     }
+
     function fireLasers() {
-      if (state !== "PLAYING" || lasers.length > 8) return;
+      const maxLasers = ArcadeFX.StudyBridge.getUpgrades().rapidFire ? 14 : 8;
+      if (state !== "PLAYING" || lasers.length > maxLasers) return;
       lasers.push({ x: ship.x - 26, y: ship.y - 25 }, { x: ship.x + 26, y: ship.y - 25 });
       playSound("laser");
     }
@@ -154,7 +151,7 @@
       const r = canvas.getBoundingClientRect();
       ship.targetX = Math.max(45, Math.min(555, (cx - r.left) * (600 / r.width)));
     }
-    canvas.addEventListener("touchstart", e => { e.preventDefault(); initAudio(); moved = false; if (state === "PLAYING") setTouch(e.touches[0].clientX); }, { passive: false });
+    canvas.addEventListener("touchstart", e => { e.preventDefault(); ArcadeFX.initAudio(); moved = false; if (state === "PLAYING") setTouch(e.touches[0].clientX); }, { passive: false });
     canvas.addEventListener("touchmove", e => { e.preventDefault(); moved = true; if (state === "PLAYING") setTouch(e.touches[0].clientX); }, { passive: false });
     canvas.addEventListener("touchend", e => { e.preventDefault(); if (state === "PLAYING" && !moved) fireLasers(); }, { passive: false });
 
@@ -164,18 +161,13 @@
 
     function drawXWing(x, y) {
       ctx.save(); ctx.translate(x, y);
-      // Wings
       ctx.fillStyle = "#cbd5e1";
       ctx.beginPath(); ctx.moveTo(-40, 10); ctx.lineTo(-10, -10); ctx.lineTo(10, -10); ctx.lineTo(40, 10); ctx.lineTo(40, 20); ctx.lineTo(-40, 20); ctx.fill();
-      // Wingtip Laser Cannons
       ctx.fillStyle = "#ef4444"; ctx.fillRect(-40, -15, 4, 28); ctx.fillRect(36, -15, 4, 28);
-      // Fuselage
       ctx.fillStyle = "#f8fafc";
       ctx.beginPath(); ctx.moveTo(0, -45); ctx.lineTo(11, 25); ctx.lineTo(-11, 25); ctx.fill();
       ctx.fillStyle = "#ef4444"; ctx.fillRect(-3, -25, 6, 35);
-      // Cockpit
       ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.ellipse(0, -2, 5, 11, 0, 0, Math.PI * 2); ctx.fill();
-      // Engine Glow
       ctx.fillStyle = "#f43f5e"; ctx.beginPath(); ctx.arc(-14, 24, 5, 0, Math.PI * 2); ctx.arc(14, 24, 5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
@@ -199,10 +191,9 @@
     function gameOver() {
       state = "OVER";
       if (score > highScore) { highScore = score; localStorage.setItem("swHighScore", highScore); }
-      const coins = Math.max(1, Math.floor(score / 3));
-      const total = StudyBridge.addCoins(coins);
+      const { earned, total } = ArcadeFX.StudyBridge.addCoins(Math.max(1, Math.floor(score / 3)));
       document.getElementById("menuTitle").textContent = "Trench Run Complete!";
-      document.getElementById("menuSubtitle").textContent = `You earned +${coins} Study Coins for your arcade bank!`;
+      document.getElementById("menuSubtitle").textContent = `You earned +${earned} Study Coins for your arcade bank!`;
       document.getElementById("finalScore").textContent = score;
       document.getElementById("highScoreText").textContent = highScore;
       document.getElementById("coinsText").textContent = `${total} 🪙`;
@@ -214,17 +205,21 @@
 
     function update() {
       frame++;
+      const energy = ArcadeFX.getEnergy();
       ctx.save();
       if (shake > 0) { shake--; ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10); }
       ctx.clearRect(0, 0, 600, 800);
 
-      // Warp Stars
-      ctx.fillStyle = "#ffffff";
+      // Audio-Reactive Warp Stars
+      ctx.fillStyle = `rgba(255, 255, 255, ${0.7 + energy * 0.3})`;
       stars.forEach(s => {
-        s.y += s.s * (state === "PLAYING" ? 1.8 : 0.6);
+        s.y += s.s * (state === "PLAYING" ? 1.8 + energy * 1.5 : 0.6);
         if (s.y > 800) { s.y = 0; s.x = Math.random() * 600; }
-        ctx.fillRect(s.x, s.y, 2, s.s * 2);
+        ctx.fillRect(s.x, s.y, 2, s.s * (2 + energy * 3));
       });
+
+      // Sound-Reactive Trench Telemetry Bars
+      ArcadeFX.drawEqualizer(ctx, 600, 800, "rgba(239, 68, 68, 0.25)", frame);
 
       if (state === "PLAYING") {
         if (keys["ArrowLeft"]) ship.targetX = Math.max(45, ship.targetX - 9);
