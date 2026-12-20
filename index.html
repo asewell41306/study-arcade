@@ -303,7 +303,7 @@
       <div class="wallet-cluster">
         <div class="stat-pill">
           <small>Scholar Rank</small>
-          <strong id="rankDisplay" style="color:#38bdf8;">Novice</strong>
+          <strong id="rankDisplay" style="color:#38bdf8;">Apprentice 🌟</strong>
         </div>
         <div class="stat-pill">
           <small>Coin Bank</small>
@@ -319,7 +319,7 @@
     <div class="shop-grid" id="shopGrid"></div>
 
     <div class="bar-row">
-      <h2 class="section-label">🎮 Playable Worlds (<span id="unlockedCount">1</span>/11)</h2>
+      <h2 class="section-label">🎮 Playable Worlds (<span id="unlockedCount">1</span>/12)</h2>
       <div class="filter-pills" id="filterBar">
         <button class="filter-btn active" data-filter="all">All Worlds</button>
         <button class="filter-btn" data-filter="unlocked">Unlocked</button>
@@ -356,9 +356,10 @@
       { key: "doubleCoins", title: "🪙 2x Coin Multiplier", desc: "Earn double Study Coins from every arcade run.", cost: 90 }
     ];
 
-    // Custom Vector SVG Emblems for each Franchise
+    // Custom Vector SVG Emblems for all 12 Franchises
     const SVGS = {
       httyd: `<svg viewBox="0 0 64 64" fill="none"><path d="M12 24L4 10L22 18L32 14L42 18L60 10L52 24C54 36 44 48 32 52C20 48 10 36 12 24Z" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/><circle cx="23" cy="31" r="5" fill="#4ade80"/><circle cx="41" cy="31" r="5" fill="#4ade80"/><circle cx="23" cy="31" r="2.5" fill="#090d16"/><circle cx="41" cy="31" r="2.5" fill="#090d16"/></svg>`,
+      disney: `<svg viewBox="0 0 64 64" fill="none"><path d="M16 52V36H48V52H16Z" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2"/><path d="M22 36L22 24L26 16L30 24V36M34 36V24L38 16L42 24V36M28 36V18L32 8L36 18V36" fill="#2563eb" stroke="#93c5fd" stroke-width="2"/><path d="M12 34C22 20 42 20 52 34" stroke="#facc15" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 4"/></svg>`,
       spiderverse: `<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="24" fill="#0f172a" stroke="#f43f5e" stroke-width="3"/><path d="M16 26C22 22 28 26 28 32C22 34 16 32 16 26Z" fill="#ffffff" stroke="#22d3ee" stroke-width="1.5"/><path d="M48 26C42 22 36 26 36 32C42 34 48 32 48 26Z" fill="#ffffff" stroke="#f43f5e" stroke-width="1.5"/></svg>`,
       pandora: `<svg viewBox="0 0 64 64" fill="none"><path d="M32 8C20 22 10 30 6 42C18 38 26 40 32 54C38 40 46 38 58 42C54 30 44 22 32 8Z" fill="#0d9488" stroke="#5eead4" stroke-width="2.5"/><circle cx="32" cy="28" r="4" fill="#f0abfc"/></svg>`,
       avengers: `<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="24" stroke="#facc15" stroke-width="3" fill="#7f1d1d"/><polygon points="32,12 46,48 39,48 35,38 25,38 21,48 14,48" fill="#facc15"/><circle cx="32" cy="32" r="6" fill="#38bdf8"/></svg>`,
@@ -373,6 +374,7 @@
 
     const GAMES = [
       { id: "httyd", cat: "fantasy", franchise: "HTTYD", title: "HTTYD: Skies of Berk", desc: "Soar over Berk, catch fish for combos, and blast purple eels with plasma fire.", gradient: "radial-gradient(circle at top, #1d4ed8, #0f172a)", url: "./games/httyd/index.html", cost: 0 },
+      { id: "disney", cat: "fantasy", franchise: "Disney", title: "Magic Kingdom Wishes", desc: "Glide over the Enchanted Castle, catch Wishing Stars, and burst Shadow Thorns with fireworks.", gradient: "radial-gradient(circle at top, #2563eb, #1e1b4b)", url: "./games/disney/index.html", cost: 10 },
       { id: "spiderverse", cat: "scifi", franchise: "Spider-Verse", title: "Multiverse Web Swing", desc: "Swing across Brooklyn skyscrapers, dodge collider portals, and collect glitch tokens.", gradient: "radial-gradient(circle at top, #be123c, #1e1b4b)", url: "./games/spiderverse/index.html", cost: 15 },
       { id: "pandora", cat: "scifi", franchise: "Avatar (Pandora)", title: "Pandora: Ikran Sky-Flight", desc: "Ride your banshee through floating mountains and gather glowing Eywa Woodsprites.", gradient: "radial-gradient(circle at top, #0d9488, #042f2e)", url: "./games/pandora/index.html", cost: 25 },
       { id: "avengers", cat: "scifi", franchise: "Marvel Avengers", title: "Avengers: Infinity Defense", desc: "Fire Arc Repulsors at Chitauri drones and collect all six Infinity Stones.", gradient: "radial-gradient(circle at top, #b45309, #450a0a)", url: "./games/avengers/index.html", cost: 35 },
@@ -397,8 +399,8 @@
     });
 
     function getScholarRank(count) {
-      if (count >= 11) return "Grandmaster 👑";
-      if (count >= 7) return "Archmage 🔮";
+      if (count >= 12) return "Grandmaster 👑";
+      if (count >= 8) return "Archmage 🔮";
       if (count >= 4) return "Adept ⚡";
       return "Apprentice 🌟";
     }
