@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pirates: Black Pearl Cutlass Duel</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0; background: #07090e; color: #f8fafc;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 100dvh; overflow: hidden; touch-action: none;
+    }
+    .game-wrapper {
+      position: relative; width: 95vw; max-width: 480px; aspect-ratio: 3 / 4; max-height: 86dvh;
+      border-radius: 18px; overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.88), 0 0 32px rgba(245, 158, 11, 0.35);
+      border: 2px solid rgba(245, 158, 11, 0.45);
+    }
+    canvas { width: 100%; height: 100%; display: block; background: linear-gradient(180deg, #090d1a, #172038 58%, #291d12); }
+    .hud-top {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      pointer-events: none; z-index: 5;
+    }
+    .pill {
+      background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px);
+      border: 1px solid rgba(250, 204, 21, 0.3); padding: 6px 11px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 5px;
+      color: #fef3c7; text-decoration: none;
+    }
+    .hub-link { pointer-events: auto; }
+    .icon-btn {
+      pointer-events: auto; background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(250, 204, 21, 0.3); color: #fef3c7;
+      border-radius: 50%; width: 32px; height: 32px; font-size: 14px; cursor: pointer; display: grid; place-items: center;
+    }
+    .controls-bar {
+      position: absolute; bottom: 14px; left: 14px; right: 14px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; z-index: 5;
+    }
+    .duel-btn {
+      border: 2px solid rgba(255,255,255,0.2); border-radius: 14px; padding: 12px 4px;
+      font-size: 12px; font-weight: 800; color: white; cursor: pointer; text-align: center;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+      transition: transform 0.08s ease;
+    }
+    .duel-btn:active { transform: scale(0.93); }
+    .overlay {
+      position: absolute; inset: 0; background: rgba(7, 9, 14, 0.88); backdrop-filter: blur(6px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px; transition: opacity 0.25s ease; z-index: 6;
+    }
+    .hidden { opacity: 0; pointer-events: none; }
+    h1 {
+      margin: 0 0 8px; font-size: 26px;
+      background: linear-gradient(90deg, #facc15, #f97316, #ef4444);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    p { margin: 0 0 20px; color: #cbd5e1; font-size: 14px; line-height: 1.5; max-width: 315px; }
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .play-btn {
+      background: linear-gradient(135deg, #d97706, #991b1b); color: white; border: 1px solid rgba(250, 204, 21, 0.4);
+      padding: 12px 28px; font-size: 15px; font-weight: 800; border-radius: 999px; cursor: pointer;
+    }
+    .secondary-btn {
+      background: rgba(30, 41, 59, 0.85); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.3);
+      padding: 12px 22px; font-size: 15px; font-weight: 600; border-radius: 999px; text-decoration: none;
+    }
+    .stats-box {
+      background: rgba(30, 25, 20, 0.85); border: 1px solid rgba(250, 204, 21, 0.25);
+      border-radius: 14px; padding: 14px 22px; margin-bottom: 20px; width: 100%; max-width: 280px;
+    }
+    .stat-row { display: flex; justify-content: space-between; margin: 6px 0; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="game-wrapper">
+    <canvas id="gameCanvas" width="600" height="800"></canvas>
+    <div class="hud-top">
+      <a href="../../index.html" class="pill hub-link">← Hub</a>
+      <div class="pill"><span id="scoreDisplay">🏴‍☠️ 0</span></div>
+      <div class="pill"><span id="waveDisplay">Wave 1</span></div>
+      <div class="pill" id="livesDisplay">❤️❤️❤️</div>
+      <button class="icon-btn" id="muteBtn">🔊</button>
+    </div>
+
+    <div class="controls-bar">
+      <button class="duel-btn" style="background:#0284c7;" data-guard="high">⬆️ High<br><small>(W / ↑)</small></button>
+      <button class="duel-btn" style="background:#7c3aed;" data-guard="mid">➡️ Mid<br><small>(D / →)</small></button>
+      <button class="duel-btn" style="background:#059669;" data-guard="low">⬇️ Low<br><small>(S / ↓)</small></button>
+      <button class="duel-btn" style="background:#dc2626;" id="strikeBtn">⚔️ Riposte<br><small>(Space)</small></button>
+    </div>
+
+    <div class="overlay" id="menuOverlay">
+      <h1 id="menuTitle">Black Pearl Cutlass Duel</h1>
+      <p id="menuSubtitle">Match the cursed pirate's blade stance (<strong>High</strong>, <strong>Mid</strong>, or <strong>Low</strong>) before they strike to parry! Once stunned, hit <strong>⚔️ Riposte (Space)</strong> to defeat them. Watch out for feints in higher waves!</p>
+      <div class="stats-box" id="statsBox" style="display:none;">
+        <div class="stat-row"><span>Pirates Defeated</span><strong id="finalScore">0</strong></div>
+        <div class="stat-row"><span>Wave Reached</span><strong id="finalWave">1</strong></div>
+        <div class="stat-row"><span>High Score</span><strong id="highScoreText">0</strong></div>
+        <div class="stat-row" style="color:#facc15;"><span>Study Coins Banked</span><strong id="coinsText">0 🪙</strong></div>
+      </div>
+      <div class="btn-group">
+        <button class="play-btn" id="startBtn">Draw Cutlass</button>
+        <a href="../../index.html" class="secondary-btn" id="hubReturnBtn" style="display:none;">Back to Hub</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../shared/audio-fx.js"></script>
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const menuOverlay = document.getElementById("menuOverlay");
+    const startBtn = document.getElementById("startBtn");
+    const muteBtn = document.getElementById("muteBtn");
+
+    muteBtn.addEventListener("click", () => {
+      muteBtn.blur();
+      const muted = ArcadeFX.toggleMute();
+      muteBtn.textContent = muted ? "🔇" : "🔊";
+    });
+
+    const STANCES = ["high", "mid", "low"];
+    const STANCE_META = {
+      high: { label: "⬆️ HIGH SLASH!", col: "#38bdf8", yOff: -65 },
+      mid:  { label: "➡️ MID THRUST!", col: "#c084fc", yOff: 0 },
+      low:  { label: "⬇️ LOW SWEEP!",  col: "#34d399", yOff: 65 }
+    };
+
+    let state = "MENU", score = 0, lives = 3, frame = 0, startTime = 0, shake = 0;
+    let highScore = parseInt(localStorage.getItem("piratesHighScore") || "0", 10);
+
+    let playerGuard = "mid";
+    let playerSlashTimer = 0;
+
+    // Enemy Duel State
+    let enemy = {
+      hp: 2,
+      maxHp: 2,
+      stance: "high",
+      phase: "TELEGRAPH", // TELEGRAPH | STUNNED | RECOVER
+      timer: 90,
+      maxTimer: 90,
+      didFeint: false
+    };
+
+    let sparks = [], popups = [];
+
+    function spawnEnemy(wave) {
+      const hp = wave >= 4 ? 3 : 2;
+      const windup = Math.max(36, Math.round(92 - (wave - 1) * 8));
+      enemy = {
+        hp,
+        maxHp: hp,
+        stance: STANCES[Math.floor(Math.random() * 3)],
+        phase: "TELEGRAPH",
+        timer: windup,
+        maxTimer: windup,
+        didFeint: false
+      };
+    }
+
+    function startGame() {
+      startBtn.blur();
+      ArcadeFX.initAudio();
+      ArcadeFX.startTheme("pirates");
+      ArcadeFX.resetWave();
+      score = 0;
+      lives = 3 + (ArcadeFX.StudyBridge.getUpgrades().extraHeart ? 1 : 0);
+      startTime = performance.now();
+      playerGuard = "mid";
+      playerSlashTimer = 0;
+      sparks = []; popups = [];
+      spawnEnemy(1);
+      state = "PLAYING";
+      menuOverlay.classList.add("hidden");
+      updateHUD(1);
+    }
+    startBtn.addEventListener("click", startGame);
+
+    function updateHUD(wave = 1) {
+      document.getElementById("scoreDisplay").textContent = `🏴‍☠️ ${score}`;
+      document.getElementById("waveDisplay").textContent = `Wave ${wave}`;
+      document.getElementById("livesDisplay").textContent = "❤️".repeat(Math.max(0, lives));
+    }
+
+    function addSparks(x, y, col, count = 18) {
+      for (let i = 0; i < count; i++) {
+        sparks.push({ x, y, vx: (Math.random() - 0.5) * 11, vy: (Math.random() - 0.5) * 11, life: 22, col });
+      }
+    }
+    function addPopup(x, y, text, color) { popups.push({ x, y, text, color, life: 36 }); }
+
+    function setGuard(stance) {
+      if (state !== "PLAYING") return;
+      playerGuard = stance;
+      ArcadeFX.playTone({ type: "triangle", startFreq: 420, endFreq: 560, duration: 0.07, volume: 0.12 });
+    }
+
+    function performRiposte() {
+      if (state !== "PLAYING") return;
+      playerSlashTimer = 12;
+
+      if (enemy.phase === "STUNNED") {
+        // Successful Counter-Strike!
+        enemy.hp--;
+        score += 2;
+        ArcadeFX.playTone({ type: "sawtooth", startFreq: 760, endFreq: 280, duration: 0.16, volume: 0.22 });
+        addSparks(410, 440 + STANCE_META[playerGuard].yOff, "#facc15", 22);
+        addPopup(410, 360, "⚔️ RIPOSTE! +2", "#fde047");
+
+        const elapsed = (performance.now() - startTime) / 1000;
+        const wState = ArcadeFX.getWaveState(elapsed, score);
+        updateHUD(wState.wave);
+
+        if (enemy.hp <= 0) {
+          score += 3;
+          addPopup(410, 320, "💀 PIRATE DEFEATED! +3", "#34d399");
+          updateHUD(wState.wave);
+          spawnEnemy(wState.wave);
+        } else {
+          // Enemy recovers for next strike
+          const windup = Math.max(34, Math.round(88 - (wState.wave - 1) * 8));
+          enemy.stance = STANCES[Math.floor(Math.random() * 3)];
+          enemy.phase = "TELEGRAPH";
+          enemy.timer = windup;
+          enemy.maxTimer = windup;
+          enemy.didFeint = false;
+        }
+      } else {
+        // Swung while enemy wasn't stunned!
+        ArcadeFX.playTone({ type: "sine", startFreq: 240, endFreq: 160, duration: 0.1, volume: 0.12 });
+        addPopup(210, 380, "BLOCKED!", "#94a3b8");
+      }
+    }
+
+    document.querySelectorAll("[data-guard]").forEach(btn => {
+      btn.addEventListener("click", () => { btn.blur(); setGuard(btn.dataset.guard); });
+    });
+    document.getElementById("strikeBtn").addEventListener("click", function () {
+      this.blur();
+      performRiposte();
+    });
+
+    window.addEventListener("keydown", e => {
+      if (e.code === "ArrowUp" || e.code === "KeyW") setGuard("high");
+      if (e.code === "ArrowRight" || e.code === "KeyD") setGuard("mid");
+      if (e.code === "ArrowDown" || e.code === "KeyS") setGuard("low");
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (state === "PLAYING") performRiposte();
+      }
+    });
+
+    function drawShipDeck() {
+      const pitch = Math.sin(frame * 0.025) * 0.02;
+      ctx.save();
+      ctx.translate(300, 400);
+      ctx.rotate(pitch);
+      ctx.translate(-300, -400);
+
+      // Stormy Moon & Ocean Horizon
+      ctx.fillStyle = "#fef9c3";
+      ctx.beginPath(); ctx.arc(480, 130, 32, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(-30, 520, 660, 60);
+
+      // Wooden Black Pearl Deck
+      ctx.fillStyle = "#3f2305";
+      ctx.fillRect(-30, 565, 660, 260);
+      ctx.strokeStyle = "#78350f"; ctx.lineWidth = 3;
+      for (let y = 590; y < 800; y += 32) {
+        ctx.beginPath(); ctx.moveTo(-30, y); ctx.lineTo(630, y); ctx.stroke();
+      }
+
+      // Main Mast & Rigging
+      ctx.fillStyle = "#271402";
+      ctx.fillRect(285, 60, 26, 510);
+      ctx.restore();
+    }
+
+    function drawDuelists() {
+      // Player Pirate (Left)
+      ctx.save();
+      ctx.translate(185, 480);
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(-22, -45, 44, 95); // Coat
+      ctx.fillStyle = "#fde68a"; ctx.beginPath(); ctx.arc(0, -65, 20, 0, Math.PI * 2); ctx.fill(); // Head
+      // Tricorn Hat
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath(); ctx.moveTo(-36, -72); ctx.lineTo(0, -98); ctx.lineTo(36, -72); ctx.fill();
+
+      // Player Cutlass Position based on Guard Stance
+      const gy = STANCE_META[playerGuard].yOff;
+      ctx.strokeStyle = playerSlashTimer > 0 ? "#fde047" : "#e2e8f0";
+      ctx.lineWidth = playerSlashTimer > 0 ? 8 : 5;
+      ctx.beginPath();
+      ctx.moveTo(20, -10);
+      ctx.lineTo(playerSlashTimer > 0 ? 135 : 85, gy - 15);
+      ctx.stroke();
+      ctx.restore();
+
+      // Cursed Skeleton Pirate (Right)
+      ctx.save();
+      ctx.translate(415, 480);
+      ctx.fillStyle = enemy.phase === "STUNNED" ? "#64748b" : "#7f1d1d";
+      ctx.fillRect(-22, -45, 44, 95);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.beginPath(); ctx.arc(0, -65, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath(); ctx.arc(-7, -67, 3.5, 0, Math.PI * 2); ctx.arc(7, -67, 3.5, 0, Math.PI * 2); ctx.fill();
+
+      // Enemy HP Pips above head
+      for (let h = 0; h < enemy.maxHp; h++) {
+        ctx.fillStyle = h < enemy.hp ? "#ef4444" : "#334155";
+        ctx.fillRect(-24 + h * 18, -105, 14, 6);
+      }
+
+      // Enemy Cutlass Telegraph
+      const ey = STANCE_META[enemy.stance].yOff;
+      ctx.strokeStyle = enemy.phase === "STUNNED" ? "#475569" : STANCE_META[enemy.stance].col;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(-20, -10);
+      ctx.lineTo(enemy.phase === "STUNNED" ? -50 : -95, enemy.phase === "STUNNED" ? 45 : ey - 15);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function gameOver(finalWave) {
+      state = "OVER";
+      ArcadeFX.stopTheme();
+      if (score > highScore) { highScore = score; localStorage.setItem("piratesHighScore", highScore); }
+      const baseCoins = Math.max(1, Math.floor(score / 3)) + Math.max(0, (finalWave - 1) * 2);
+      const { earned, total } = ArcadeFX.StudyBridge.addCoins(baseCoins);
+
+      document.getElementById("menuTitle").textContent = "Walked the Plank!";
+      document.getElementById("menuSubtitle").textContent = `Survived to Wave ${finalWave} and earned +${earned} Study Coins!`;
+      document.getElementById("finalScore").textContent = score;
+      document.getElementById("finalWave").textContent = finalWave;
+      document.getElementById("highScoreText").textContent = highScore;
+      document.getElementById("coinsText").textContent = `${total} 🪙`;
+      document.getElementById("statsBox").style.display = "block";
+      startBtn.textContent = "Duel Again";
+      document.getElementById("hubReturnBtn").style.display = "inline-block";
+      menuOverlay.classList.remove("hidden");
+    }
+
+    function update() {
+      frame++;
+      if (playerSlashTimer > 0) playerSlashTimer--;
+      ctx.save();
+      if (shake > 0) { shake--; ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12); }
+
+      ctx.clearRect(0, 0, 600, 800);
+      drawShipDeck();
+
+      if (state === "PLAYING") {
+        const elapsed = (performance.now() - startTime) / 1000;
+        const wState = ArcadeFX.getWaveState(elapsed, score);
+        updateHUD(wState.wave);
+
+        enemy.timer--;
+
+        // Wave 3+ Feint Mechanic: Enemy switches stance halfway through telegraph!
+        if (wState.wave >= 3 && enemy.phase === "TELEGRAPH" && !enemy.didFeint && enemy.timer === Math.floor(enemy.maxTimer * 0.52)) {
+          if (Math.random() < 0.45) {
+            enemy.didFeint = true;
+            const others = STANCES.filter(s => s !== enemy.stance);
+            enemy.stance = others[Math.floor(Math.random() * others.length)];
+            addPopup(415, 290, "⚡ FEINT!", "#f97316");
+            ArcadeFX.playTone({ type: "sine", startFreq: 520, endFreq: 380, duration: 0.1, volume: 0.15 });
+          }
+        }
+
+        if (enemy.phase === "TELEGRAPH") {
+          const meta = STANCE_META[enemy.stance];
+          const pct = Math.max(0, enemy.timer / enemy.maxTimer);
+
+          // Telegraph Indicator Banner & Countdown Ring
+          ctx.fillStyle = meta.col;
+          ctx.font = "bold 22px Segoe UI";
+          ctx.textAlign = "center";
+          ctx.fillText(meta.label, 300, 225);
+
+          ctx.strokeStyle = "rgba(255,255,255,0.2)";
+          ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.arc(300, 280, 26, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = meta.col;
+          ctx.beginPath(); ctx.arc(300, 280, 26, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - pct)); ctx.stroke();
+          ctx.textAlign = "left";
+
+          if (enemy.timer <= 0) {
+            if (playerGuard === enemy.stance) {
+              // Successful Parry!
+              enemy.phase = "STUNNED";
+              enemy.timer = Math.max(48, 85 - (wState.wave - 1) * 5);
+              score += 1;
+              ArcadeFX.playTone({ type: "triangle", steps: [[880, 0], [1320, 0.06]], duration: 0.18, volume: 0.22 });
+              addSparks(300, 460 + meta.yOff, "#38bdf8", 24);
+              addPopup(300, 350, "🛡️ PARRIED! PRESS RIPOSTE!", "#38bdf8");
+              updateHUD(wState.wave);
+            } else {
+              // Missed Parry -> Take Damage
+              lives--;
+              shake = 14;
+              ArcadeFX.playTone({ type: "sawtooth", startFreq: 160, endFreq: 55, duration: 0.28, volume: 0.24 });
+              addSparks(195, 470, "#ef4444", 22);
+              addPopup(195, 360, "SLASHED!", "#ef4444");
+              updateHUD(wState.wave);
+              if (lives <= 0) { gameOver(wState.wave); }
+              else { spawnEnemy(wState.wave); }
+            }
+          }
+        } else if (enemy.phase === "STUNNED") {
+          ctx.fillStyle = "#facc15";
+          ctx.font = "bold 22px Segoe UI";
+          ctx.textAlign = "center";
+          ctx.fillText("💫 STUNNED! STRIKE NOW (SPACE)!", 300, 235);
+          ctx.textAlign = "left";
+
+          if (enemy.timer <= 0) {
+            spawnEnemy(wState.wave);
+          }
+        }
+      }
+
+      drawDuelists();
+      ArcadeFX.drawWaveBanner(ctx, 600);
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i]; s.x += s.vx; s.y += s.vy; s.vy += 0.25; s.life--;
+        ctx.fillStyle = s.col; ctx.globalAlpha = s.life / 22;
+        ctx.fillRect(s.x, s.y, 5, 5); ctx.globalAlpha = 1;
+        if (s.life <= 0) sparks.splice(i, 1);
+      }
+
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const pop = popups[i]; pop.y -= 1.3; pop.life--;
+        ctx.fillStyle = pop.color; ctx.globalAlpha = Math.min(1, pop.life / 15);
+        ctx.font = "bold 18px Segoe UI"; ctx.textAlign = "center";
+        ctx.fillText(pop.text, pop.x, pop.y); ctx.globalAlpha = 1; ctx.textAlign = "left";
+        if (pop.life <= 0) popups.splice(i, 1);
+      }
+
+      ctx.restore();
+      requestAnimationFrame(update);
+    }
+    update();
+  </script>
+</body>
+</html>
