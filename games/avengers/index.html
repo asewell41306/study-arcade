@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Avengers: Stark Tech Defense</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0; background: #070913; color: #f8fafc;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 100dvh; overflow: hidden; touch-action: none;
+    }
+    .game-wrapper {
+      position: relative; width: 95vw; max-width: 480px; aspect-ratio: 3 / 4; max-height: 86dvh;
+      border-radius: 18px; overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.85), 0 0 32px rgba(239, 68, 68, 0.35);
+      border: 2px solid #facc15;
+    }
+    canvas { width: 100%; height: 100%; display: block; background: linear-gradient(180deg, #0b1120, #1e1b4b 60%, #31102f); }
+    .hud-top {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      pointer-events: none; z-index: 5;
+    }
+    .pill {
+      background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(8px);
+      border: 1px solid rgba(250, 204, 21, 0.25); padding: 6px 12px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px;
+      color: #f8fafc; text-decoration: none;
+    }
+    .hub-link { pointer-events: auto; }
+    .icon-btn {
+      pointer-events: auto; background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(250, 204, 21, 0.25); color: #f8fafc;
+      border-radius: 50%; width: 34px; height: 34px; font-size: 15px; cursor: pointer; display: grid; place-items: center;
+    }
+    .overlay {
+      position: absolute; inset: 0; background: rgba(7, 9, 19, 0.86); backdrop-filter: blur(6px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px; transition: opacity 0.25s ease; z-index: 4;
+    }
+    .hidden { opacity: 0; pointer-events: none; }
+    h1 {
+      margin: 0 0 8px; font-size: 26px; text-transform: uppercase;
+      background: linear-gradient(90deg, #ef4444, #facc15, #38bdf8);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    p { margin: 0 0 20px; color: #cbd5e1; font-size: 14px; line-height: 1.5; max-width: 310px; }
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .play-btn {
+      background: linear-gradient(135deg, #dc2626, #b91c1c); color: #fef08a; border: 1px solid #facc15;
+      padding: 12px 28px; font-size: 15px; font-weight: 800; border-radius: 999px; cursor: pointer;
+    }
+    .secondary-btn {
+      background: rgba(30, 41, 59, 0.85); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.3);
+      padding: 12px 22px; font-size: 15px; font-weight: 600; border-radius: 999px; text-decoration: none;
+    }
+    .stats-box {
+      background: rgba(30, 41, 59, 0.78); border: 1px solid rgba(250, 204, 21, 0.25);
+      border-radius: 14px; padding: 14px 22px; margin-bottom: 20px; width: 100%; max-width: 280px;
+    }
+    .stat-row { display: flex; justify-content: space-between; margin: 6px 0; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="game-wrapper">
+    <canvas id="gameCanvas" width="600" height="800"></canvas>
+    <div class="hud-top">
+      <a href="../../index.html" class="pill hub-link">← Hub</a>
+      <div class="pill"><span id="scoreDisplay">🛡️ 0</span></div>
+      <div class="pill" id="livesDisplay">⚡⚡⚡</div>
+      <button class="icon-btn" id="muteBtn">🔊</button>
+    </div>
+    <div class="overlay" id="menuOverlay">
+      <h1 id="menuTitle">Avengers: Stark Defense</h1>
+      <p id="menuSubtitle">Slide your Repulsor Gauntlet to deflect Ultron Drones with Vibranium Shields, fire Arc Beams (Tap/Space), and catch Infinity Cores!</p>
+      <div class="stats-box" id="statsBox" style="display:none;">
+        <div class="stat-row"><span>Drones Stopped</span><strong id="finalScore">0</strong></div>
+        <div class="stat-row"><span>High Score</span><strong id="highScoreText">0</strong></div>
+        <div class="stat-row" style="color:#facc15;"><span>Study Coins Banked</span><strong id="coinsText">0 🪙</strong></div>
+      </div>
+      <div class="btn-group">
+        <button class="play-btn" id="startBtn">Avengers Assemble</button>
+        <a href="../../index.html" class="secondary-btn" id="hubReturnBtn" style="display:none;">Back to Hub</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const menuOverlay = document.getElementById("menuOverlay");
+    const startBtn = document.getElementById("startBtn");
+    const muteBtn = document.getElementById("muteBtn");
+
+    const StudyBridge = {
+      getCoins: () => parseInt(localStorage.getItem("studyCoins") || "0", 10),
+      addCoins: (amt) => {
+        const mult = localStorage.getItem("upgrade2xCoins") === "true" ? 2 : 1;
+        const total = StudyBridge.getCoins() + amt * mult;
+        localStorage.setItem("studyCoins", total);
+        return { total, earned: amt * mult };
+      },
+      extraLife: () => localStorage.getItem("upgradeExtraLife") === "true" ? 1 : 0
+    };
+
+    let audioCtx = null, isMuted = false;
+    function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume(); }
+    muteBtn.addEventListener("click", () => { initAudio(); isMuted = !isMuted; muteBtn.textContent = isMuted ? "🔇" : "🔊"; });
+    function playSound(type) {
+      if (isMuted) return; initAudio();
+      const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      if (type === "beam") {
+        osc.type = "sawtooth"; osc.frequency.setValueAtTime(920, now); osc.frequency.exponentialRampToValueAtTime(180, now + 0.16);
+        gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.start(now); osc.stop(now + 0.16);
+      } else if (type === "shield") {
+        osc.type = "triangle"; osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(1040, now + 0.12);
+        gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.start(now); osc.stop(now + 0.12);
+      } else if (type === "hit") {
+        osc.type = "square"; osc.frequency.setValueAtTime(160, now); osc.frequency.linearRampToValueAtTime(55, now + 0.28);
+        gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.start(now); osc.stop(now + 0.28);
+      }
+    }
+
+    let state = "MENU", score = 0, lives = 3, frame = 0, shake = 0;
+    let highScore = parseInt(localStorage.getItem("avengersHighScore") || "0", 10);
+    const hero = { x: 300, y: 700, targetX: 300 };
+    const keys = {};
+    let beams = [], threats = [], particles = [];
+
+    function startGame() {
+      initAudio(); score = 0; lives = 3 + StudyBridge.extraLife();
+      beams = []; threats = []; particles = [];
+      hero.x = 300; hero.targetX = 300; state = "PLAYING";
+      menuOverlay.classList.add("hidden"); updateHUD();
+    }
+    startBtn.addEventListener("click", startGame);
+    function updateHUD() {
+      document.getElementById("scoreDisplay").textContent = `🛡️ ${score}`;
+      document.getElementById("livesDisplay").textContent = "⚡".repeat(Math.max(0, lives));
+    }
+    function fireRepulsor() {
+      if (state !== "PLAYING" || beams.length > 4) return;
+      beams.push({ x: hero.x, y: hero.y - 35 });
+      playSound("beam");
+    }
+
+    window.addEventListener("keydown", e => {
+      keys[e.code] = true;
+      if (e.code === "Space") { state === "PLAYING" ? fireRepulsor() : startGame(); }
+    });
+    window.addEventListener("keyup", e => keys[e.code] = false);
+
+    let moved = false;
+    function setTouch(cx) {
+      const r = canvas.getBoundingClientRect();
+      hero.targetX = Math.max(55, Math.min(545, (cx - r.left) * (600 / r.width)));
+    }
+    canvas.addEventListener("touchstart", e => { e.preventDefault(); initAudio(); moved = false; if (state === "PLAYING") setTouch(e.touches[0].clientX); }, { passive: false });
+    canvas.addEventListener("touchmove", e => { e.preventDefault(); moved = true; if (state === "PLAYING") setTouch(e.touches[0].clientX); }, { passive: false });
+    canvas.addEventListener("touchend", e => { e.preventDefault(); if (state === "PLAYING" && !moved) fireRepulsor(); }, { passive: false });
+
+    function spawnBurst(x, y, col) {
+      for (let i = 0; i < 15; i++) particles.push({ x, y, vx: (Math.random() - 0.5) * 8, vy: (Math.random() - 0.5) * 8, life: 22, col });
+    }
+
+    function drawStarkHero(x, y) {
+      ctx.save(); ctx.translate(x, y);
+      // Vibranium Shield Aura
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, 44, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, 50, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+
+      // Iron Man Helmet
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath(); ctx.roundRect(-22, -26, 44, 52, 16); ctx.fill();
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath(); ctx.roundRect(-16, -16, 32, 34, 10); ctx.fill();
+      // Glowing Arc Eyes
+      ctx.fillStyle = "#e0f2fe"; ctx.shadowColor = "#38bdf8"; ctx.shadowBlur = 12;
+      ctx.fillRect(-13, -6, 10, 5); ctx.fillRect(3, -6, 10, 5);
+      ctx.restore();
+    }
+
+    function drawThreat(t) {
+      ctx.save(); ctx.translate(t.x, t.y);
+      if (t.type === "core") {
+        // Infinity Stone Core
+        ctx.shadowColor = "#facc15"; ctx.shadowBlur = 18;
+        ctx.fillStyle = "#fde047"; ctx.rotate(frame * 0.06);
+        ctx.fillRect(-14, -14, 28, 28);
+      } else {
+        // Ultron Sentry Drone
+        ctx.fillStyle = "#475569"; ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ef4444"; ctx.shadowColor = "#ef4444"; ctx.shadowBlur = 10;
+        ctx.beginPath(); ctx.moveTo(-12, -4); ctx.lineTo(-3, 2); ctx.lineTo(-12, 4); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(12, -4); ctx.lineTo(3, 2); ctx.lineTo(12, 4); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function gameOver() {
+      state = "OVER";
+      if (score > highScore) { highScore = score; localStorage.setItem("avengersHighScore", highScore); }
+      const res = StudyBridge.addCoins(Math.max(1, Math.floor(score / 3)));
+      document.getElementById("menuTitle").textContent = "Earth Defended!";
+      document.getElementById("menuSubtitle").textContent = `You earned +${res.earned} Study Coins for your arcade bank!`;
+      document.getElementById("finalScore").textContent = score;
+      document.getElementById("highScoreText").textContent = highScore;
+      document.getElementById("coinsText").textContent = `${res.total} 🪙`;
+      document.getElementById("statsBox").style.display = "block";
+      startBtn.textContent = "Deploy Again";
+      document.getElementById("hubReturnBtn").style.display = "inline-block";
+      menuOverlay.classList.remove("hidden");
+    }
+
+    function update() {
+      frame++;
+      ctx.save();
+      if (shake > 0) { shake--; ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10); }
+      ctx.clearRect(0, 0, 600, 800);
+
+      // Avengers Tower Silhouette
+      ctx.fillStyle = "#090d1a";
+      ctx.fillRect(240, 560, 120, 240);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.25)";
+      ctx.beginPath(); ctx.arc(300, 620, 28, 0, Math.PI * 2); ctx.stroke();
+
+      if (state === "PLAYING") {
+        if (keys["ArrowLeft"]) hero.targetX = Math.max(55, hero.targetX - 9);
+        if (keys["ArrowRight"]) hero.targetX = Math.min(545, hero.targetX + 9);
+        hero.x += (hero.targetX - hero.x) * 0.25;
+
+        if (frame % 32 === 0) {
+          threats.push({
+            x: 50 + Math.random() * 500, y: -30,
+            type: Math.random() < 0.28 ? "core" : "drone",
+            spd: 3.8 + Math.min(score * 0.07, 5)
+          });
+        }
+
+        for (let i = beams.length - 1; i >= 0; i--) {
+          const b = beams[i]; b.y -= 15;
+          ctx.fillStyle = "#38bdf8"; ctx.shadowColor = "#38bdf8"; ctx.shadowBlur = 14;
+          ctx.fillRect(b.x - 4, b.y, 8, 28); ctx.shadowBlur = 0;
+          if (b.y < -30) beams.splice(i, 1);
+        }
+
+        for (let i = threats.length - 1; i >= 0; i--) {
+          const t = threats[i]; t.y += t.spd; drawThreat(t);
+
+          let hitBeam = false;
+          if (t.type === "drone") {
+            for (let j = beams.length - 1; j >= 0; j--) {
+              if (Math.hypot(t.x - beams[j].x, t.y - beams[j].y) < 30) {
+                score += 2; playSound("shield"); spawnBurst(t.x, t.y, "#facc15");
+                beams.splice(j, 1); threats.splice(i, 1); hitBeam = true; updateHUD(); break;
+              }
+            }
+          }
+          if (hitBeam) continue;
+
+          if (Math.hypot(t.x - hero.x, t.y - hero.y) < 46) {
+            if (t.type === "core") {
+              score += 5; playSound("shield"); spawnBurst(t.x, t.y, "#fde047");
+            } else {
+              score += 1; playSound("shield"); spawnBurst(t.x, t.y, "#38bdf8"); // Deflected with Vibranium Shield!
+            }
+            threats.splice(i, 1); updateHUD();
+          } else if (t.y > 780) {
+            if (t.type === "drone") {
+              lives--; shake = 12; playSound("hit"); spawnBurst(t.x, 760, "#ef4444");
+              updateHUD();
+              if (lives <= 0) { threats.splice(i, 1); gameOver(); continue; }
+            }
+            threats.splice(i, 1);
+          }
+        }
+      }
+
+      drawStarkHero(hero.x, hero.y);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i]; p.x += p.vx; p.y += p.vy; p.life--;
+        ctx.fillStyle = p.col; ctx.globalAlpha = p.life / 22;
+        ctx.fillRect(p.x, p.y, 5, 5); ctx.globalAlpha = 1;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+      ctx.restore();
+      requestAnimationFrame(update);
+    }
+    update();
+  </script>
+</body>
+</html>
