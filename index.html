@@ -4,110 +4,330 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Study Arcade Hub 🕹️</title>
+  <link rel="stylesheet" href="./shared/theme.css" />
   <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: #060913;
-      color: #f8fafc;
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      min-height: 100vh;
-      padding: 24px 16px 56px;
+    .container { max-width: 1120px; margin: 0 auto; padding: 28px 18px 64px; }
+
+    /* Top Hero Header */
+    .hero-header {
+      border-radius: 24px;
+      padding: 24px 28px;
+      margin-bottom: 26px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
     }
-    .container { max-width: 1060px; margin: 0 auto; }
-    header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 16px; padding-bottom: 22px; border-bottom: 1px solid rgba(148, 163, 184, 0.15); margin-bottom: 24px;
+    .brand-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
     }
     h1 {
-      margin: 0; font-size: 28px;
-      background: linear-gradient(90deg, #38bdf8, #818cf8, #c084fc);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin: 0;
+      font-size: 32px;
+      font-weight: 800;
+      background: linear-gradient(100deg, #ffffff 15%, #38bdf8 55%, #c084fc 95%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
-    .subtitle { margin: 4px 0 0; color: #94a3b8; font-size: 14px; }
-    .wallet-bar {
-      display: flex; align-items: center; gap: 12px;
-      background: rgba(30, 41, 59, 0.75); border: 1px solid rgba(56, 189, 248, 0.3);
-      padding: 10px 16px; border-radius: 999px;
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--text-muted);
+      font-size: 14px;
+      max-width: 480px;
     }
-    .coin-count { font-weight: 700; font-size: 16px; color: #facc15; }
-    .study-btn {
-      background: linear-gradient(135deg, #10b981, #059669);
-      color: white; border: none; padding: 8px 16px; border-radius: 999px;
-      font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none;
-    }
-    .study-btn:hover { opacity: 0.92; }
 
-    /* Power-Up Shop */
-    .section-title {
-      font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
-      color: #94a3b8; margin: 0 0 12px;
+    .wallet-cluster {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
     }
+    .stat-pill {
+      background: rgba(9, 13, 24, 0.75);
+      border: 1px solid var(--border-subtle);
+      padding: 10px 16px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+    }
+    .stat-pill small {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+    }
+    .stat-pill strong {
+      font-size: 16px;
+      color: var(--accent-gold);
+      font-family: 'Space Grotesk', sans-serif;
+    }
+    .study-cta {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      text-decoration: none;
+      padding: 13px 22px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 10px 25px rgba(16, 185, 129, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .study-cta:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(16, 185, 129, 0.45);
+    }
+
+    /* Section Headers & Filters */
+    .bar-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin: 28px 0 14px;
+    }
+    .section-label {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+    .filter-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .filter-btn.active, .filter-btn:hover {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent-cyan);
+      color: #ffffff;
+    }
+
+    /* Shop Cards */
     .shop-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 14px; margin-bottom: 32px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
     }
     .shop-card {
-      background: rgba(17, 24, 39, 0.85); border: 1px solid rgba(250, 204, 21, 0.22);
-      border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      border-radius: 16px;
+      padding: 16px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      transition: border-color 0.2s ease;
     }
+    .shop-card:hover { border-color: rgba(250, 204, 21, 0.4); }
     .shop-info h3 { margin: 0 0 4px; font-size: 15px; color: #f8fafc; }
-    .shop-info p { margin: 0; font-size: 12px; color: #94a3b8; }
+    .shop-info p { margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.4; }
     .buy-btn {
-      background: #1e293b; color: #94a3b8; border: 1px solid #334155;
-      padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+      background: rgba(30, 41, 59, 0.8);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
     }
-    .buy-btn.can-buy { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; border: none; }
-    .buy-btn.owned { background: rgba(16, 185, 129, 0.18); color: #34d399; border-color: rgba(16, 185, 129, 0.4); cursor: default; }
+    .buy-btn.can-buy {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #fff;
+      border: none;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+    }
+    .buy-btn.owned {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.35);
+      cursor: default;
+    }
 
-    /* Game Grid */
-    .grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 20px;
+    /* Franchise Game Cards */
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 22px;
     }
-    .card {
-      background: linear-gradient(180deg, #111827, #0f172a);
-      border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 18px;
-      overflow: hidden; display: flex; flex-direction: column;
-      transition: transform 0.2s ease, border-color 0.2s ease;
+    .game-card {
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
     }
-    .card:hover { transform: translateY(-4px); border-color: #38bdf8; }
-    .banner { height: 130px; display: grid; place-items: center; font-size: 52px; position: relative; }
-    .badge {
-      position: absolute; top: 12px; right: 12px;
-      background: rgba(15, 23, 42, 0.78); padding: 4px 10px; border-radius: 999px;
-      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+    .game-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--border-glow);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6), 0 0 24px rgba(56, 189, 248, 0.18);
     }
-    .card-body { padding: 18px; flex: 1; display: flex; flex-direction: column; }
-    .franchise { font-size: 12px; color: #38bdf8; font-weight: 600; text-transform: uppercase; margin-bottom: 4px; }
-    .card-title { margin: 0 0 8px; font-size: 19px; }
-    .card-desc { margin: 0 0 18px; color: #94a3b8; font-size: 13px; line-height: 1.5; flex: 1; }
-    .launch-btn {
-      display: block; text-align: center; text-decoration: none;
-      background: linear-gradient(135deg, #38bdf8, #6366f1); color: white;
-      font-weight: 700; padding: 11px; border-radius: 12px; font-size: 14px; border: none; cursor: pointer;
+    .card-art {
+      height: 155px;
+      position: relative;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
     }
-    .locked-btn { background: #1e293b; color: #94a3b8; border: 1px solid #334155; cursor: pointer; }
-    .locked-btn.can-unlock { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; border: none; }
+    .card-art::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 40%, rgba(11, 17, 32, 0.95) 100%);
+    }
+    .card-art svg {
+      width: 74px;
+      height: 74px;
+      z-index: 1;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55));
+      transition: transform 0.3s ease;
+    }
+    .game-card:hover .card-art svg {
+      transform: scale(1.1) rotate(-3deg);
+    }
+    .status-pill {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 2;
+      background: rgba(4, 6, 13, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+    .status-pill.unlocked { color: #34d399; border-color: rgba(52, 211, 153, 0.35); }
+    .status-pill.locked { color: #fbbf24; }
+
+    .card-content {
+      padding: 6px 20px 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: rgba(11, 17, 32, 0.95);
+    }
+    .franchise-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--accent-cyan);
+      margin-bottom: 4px;
+    }
+    .card-title {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .card-desc {
+      margin: 0 0 20px;
+      color: var(--text-muted);
+      font-size: 13px;
+      line-height: 1.55;
+      flex: 1;
+    }
+    .action-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.12s ease;
+    }
+    .action-btn:active { transform: scale(0.98); }
+    .btn-play {
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      color: #ffffff;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.28);
+    }
+    .btn-unlock-ready {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #ffffff;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.3);
+    }
+    .btn-locked {
+      background: rgba(30, 41, 59, 0.7);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+    }
   </style>
 </head>
 <body>
+  <div class="bg-grid"></div>
   <div class="container">
-    <header>
+    <header class="hero-header glass-panel">
       <div>
+        <div class="brand-eyebrow">⚡ Interactive Study &amp; Play Platform</div>
         <h1>Study Arcade Hub</h1>
-        <p class="subtitle">Master notes &amp; quizzes to unlock 11 movie, show, and game worlds.</p>
+        <p class="subtitle">Turn class notes into adaptive quizzes, earn Study Coins, and unlock playable worlds.</p>
       </div>
-      <div class="wallet-bar">
-        <span class="coin-count" id="coinDisplay">🪙 0 Coins</span>
-        <a href="./study/index.html" class="study-btn">📚 Study &amp; Earn</a>
+      <div class="wallet-cluster">
+        <div class="stat-pill">
+          <small>Scholar Rank</small>
+          <strong id="rankDisplay" style="color:#38bdf8;">Novice</strong>
+        </div>
+        <div class="stat-pill">
+          <small>Coin Bank</small>
+          <strong id="coinDisplay">0 🪙</strong>
+        </div>
+        <a href="./study/index.html" class="study-cta">📚 Open Study Studio</a>
       </div>
     </header>
 
-    <h2 class="section-title">🛒 Arcade Power-Up Shop</h2>
+    <div class="bar-row">
+      <h2 class="section-label">🛒 Power-Up Armory</h2>
+    </div>
     <div class="shop-grid" id="shopGrid"></div>
 
-    <h2 class="section-title">🎮 Franchise Worlds</h2>
-    <div class="grid" id="gameGrid"></div>
+    <div class="bar-row">
+      <h2 class="section-label">🎮 Playable Worlds (<span id="unlockedCount">1</span>/11)</h2>
+      <div class="filter-pills" id="filterBar">
+        <button class="filter-btn active" data-filter="all">All Worlds</button>
+        <button class="filter-btn" data-filter="unlocked">Unlocked</button>
+        <button class="filter-btn" data-filter="fantasy">Fantasy &amp; Magic</button>
+        <button class="filter-btn" data-filter="scifi">Sci-Fi &amp; Heroes</button>
+      </div>
+    </div>
+    <div class="game-grid" id="gameGrid"></div>
   </div>
 
   <script>
@@ -131,129 +351,66 @@
     };
 
     const UPGRADES = [
-      { key: "extraHeart", title: "❤️ +1 Starting Life", desc: "Start with 4 lives in supported arcade games.", cost: 35 },
-      { key: "rapidFire", title: "⚡ Rapid Blaster", desc: "Double your maximum on-screen shots.", cost: 50 },
-      { key: "doubleCoins", title: "🪙 2x Coin Multiplier", desc: "Earn double Study Coins from game runs.", cost: 90 }
+      { key: "extraHeart", title: "❤️ +1 Starting Shield", desc: "Start with 4 lives across supported arcade worlds.", cost: 35 },
+      { key: "rapidFire", title: "⚡ Rapid Blaster Core", desc: "Doubles your maximum on-screen projectiles.", cost: 50 },
+      { key: "doubleCoins", title: "🪙 2x Coin Multiplier", desc: "Earn double Study Coins from every arcade run.", cost: 90 }
     ];
 
+    // Custom Vector SVG Emblems for each Franchise
+    const SVGS = {
+      httyd: `<svg viewBox="0 0 64 64" fill="none"><path d="M12 24L4 10L22 18L32 14L42 18L60 10L52 24C54 36 44 48 32 52C20 48 10 36 12 24Z" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/><circle cx="23" cy="31" r="5" fill="#4ade80"/><circle cx="41" cy="31" r="5" fill="#4ade80"/><circle cx="23" cy="31" r="2.5" fill="#090d16"/><circle cx="41" cy="31" r="2.5" fill="#090d16"/></svg>`,
+      spiderverse: `<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="24" fill="#0f172a" stroke="#f43f5e" stroke-width="3"/><path d="M16 26C22 22 28 26 28 32C22 34 16 32 16 26Z" fill="#ffffff" stroke="#22d3ee" stroke-width="1.5"/><path d="M48 26C42 22 36 26 36 32C42 34 48 32 48 26Z" fill="#ffffff" stroke="#f43f5e" stroke-width="1.5"/></svg>`,
+      pandora: `<svg viewBox="0 0 64 64" fill="none"><path d="M32 8C20 22 10 30 6 42C18 38 26 40 32 54C38 40 46 38 58 42C54 30 44 22 32 8Z" fill="#0d9488" stroke="#5eead4" stroke-width="2.5"/><circle cx="32" cy="28" r="4" fill="#f0abfc"/></svg>`,
+      avengers: `<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="24" stroke="#facc15" stroke-width="3" fill="#7f1d1d"/><polygon points="32,12 46,48 39,48 35,38 25,38 21,48 14,48" fill="#facc15"/><circle cx="32" cy="32" r="6" fill="#38bdf8"/></svg>`,
+      hogwarts: `<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="34" r="10" fill="#facc15" stroke="#fef08a" stroke-width="2"/><path d="M22 32C12 22 4 24 4 28C10 32 16 34 22 34" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/><path d="M42 32C52 22 60 24 60 28C54 32 48 34 42 34" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/><path d="M28 10L34 10L30 16L36 16L27 24" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+      strangerthings: `<svg viewBox="0 0 64 64" fill="none"><ellipse cx="32" cy="32" rx="14" ry="24" fill="#450a0a" stroke="#ef4444" stroke-width="3"/><ellipse cx="32" cy="32" rx="6" ry="16" fill="#04060d"/><path d="M18 14L24 22M46 14L40 22M18 50L24 42M46 50L40 42" stroke="#f87171" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+      ghibli: `<svg viewBox="0 0 64 64" fill="none"><ellipse cx="32" cy="34" rx="18" ry="22" fill="#dc2626" stroke="#fbbf24" stroke-width="2.5"/><ellipse cx="32" cy="34" rx="9" ry="14" fill="#fef3c7"/><rect x="24" y="10" width="16" height="4" rx="2" fill="#78350f"/><rect x="24" y="54" width="16" height="4" rx="2" fill="#78350f"/></svg>`,
+      starwars: `<svg viewBox="0 0 64 64" fill="none"><path d="M32 8L38 48H26L32 8Z" fill="#f8fafc"/><path d="M28 32L8 44V50L28 42M36 32L56 44V50L36 42" fill="#cbd5e1"/><path d="M8 22V44M56 22V44" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/></svg>`,
+      avatar: `<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="24" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/><path d="M32 8A24 24 0 0 1 32 56A12 12 0 0 1 32 32A12 12 0 0 0 32 8Z" fill="#38bdf8"/><circle cx="32" cy="20" r="4" fill="#0f172a"/><circle cx="32" cy="44" r="4" fill="#38bdf8"/></svg>`,
+      mario: `<svg viewBox="0 0 64 64" fill="none"><path d="M12 34C12 18 22 10 32 10C42 10 52 18 52 34H12Z" fill="#ef4444"/><circle cx="32" cy="22" r="6" fill="#ffffff"/><circle cx="18" cy="27" r="4" fill="#ffffff"/><circle cx="46" cy="27" r="4" fill="#ffffff"/><rect x="20" y="34" width="24" height="18" rx="8" fill="#fde68a"/></svg>`,
+      pokemon: `<svg viewBox="0 0 64 64" fill="none"><path d="M10 32A22 22 0 0 1 54 32H10Z" fill="#ef4444"/><path d="M10 32A22 22 0 0 0 54 32H10Z" fill="#f8fafc"/><line x1="10" y1="32" x2="54" y2="32" stroke="#0f172a" stroke-width="4"/><circle cx="32" cy="32" r="7" fill="#ffffff" stroke="#0f172a" stroke-width="4"/></svg>`
+    };
+
     const GAMES = [
-      {
-        id: "httyd",
-        franchise: "HTTYD",
-        title: "HTTYD: Skies of Berk",
-        desc: "Soar over Berk, catch fish for combos, and blast purple eels with plasma fire.",
-        emoji: "🐉",
-        gradient: "linear-gradient(135deg, #0f172a, #1e3a8a, #312e81)",
-        url: "./games/httyd/index.html",
-        cost: 0
-      },
-      {
-        id: "spiderverse",
-        franchise: "Spider-Verse",
-        title: "Multiverse Web Swing",
-        desc: "Swing across Brooklyn skyscrapers, dodge collider portals, and collect glitch tokens.",
-        emoji: "🕷️",
-        gradient: "linear-gradient(135deg, #450a0a, #991b1b, #1e1b4b)",
-        url: "./games/spiderverse/index.html",
-        cost: 15
-      },
-      {
-        id: "pandora",
-        franchise: "Avatar (Pandora)",
-        title: "Pandora: Ikran Sky-Flight",
-        desc: "Ride your banshee through floating mountains and gather glowing Eywa Woodsprites.",
-        emoji: "🌿",
-        gradient: "linear-gradient(135deg, #042f2e, #0d9488, #1e3a8a)",
-        url: "./games/pandora/index.html",
-        cost: 25
-      },
-      {
-        id: "avengers",
-        franchise: "Marvel Avengers",
-        title: "Avengers: Infinity Defense",
-        desc: "Fire Arc Repulsors at Chitauri drones and collect all six Infinity Stones.",
-        emoji: "💎",
-        gradient: "linear-gradient(135deg, #450a0a, #b45309, #1e1b4b)",
-        url: "./games/avengers/index.html",
-        cost: 35
-      },
-      {
-        id: "hogwarts",
-        franchise: "Harry Potter",
-        title: "Hogwarts: Snitch & Spells",
-        desc: "Ride your broomstick, catch Golden Snitches, and cast Stupefy at Bludgers.",
-        emoji: "🪄",
-        gradient: "linear-gradient(135deg, #450a0a, #78350f, #3b0764)",
-        url: "./games/hogwarts/index.html",
-        cost: 45
-      },
-      {
-        id: "strangerthings",
-        franchise: "Stranger Things",
-        title: "Upside Down: Rift Escape",
-        desc: "Pedal through Hawkins, grab Eggo Waffles & Walkman tapes, and dodge Rifts.",
-        emoji: "🚲",
-        gradient: "linear-gradient(135deg, #09040e, #7f1d1d, #4c0519)",
-        url: "./games/strangerthings/index.html",
-        cost: 55
-      },
-      {
-        id: "ghibli",
-        franchise: "Spirited Away",
-        title: "Bathhouse Spirit Rush",
-        desc: "Guide your soot-sprite tray to catch herbal bath tokens and star candies.",
-        emoji: "🏮",
-        gradient: "linear-gradient(135deg, #064e3b, #047857, #78350f)",
-        url: "./games/ghibli/index.html",
-        cost: 65
-      },
-      {
-        id: "starwars",
-        franchise: "Star Wars",
-        title: "Trench Run: Rebel Strike",
-        desc: "Pilot your X-Wing through deep space and blast TIE Fighters and asteroids.",
-        emoji: "🚀",
-        gradient: "linear-gradient(135deg, #090d16, #7f1d1d, #1e293b)",
-        url: "./games/starwars/index.html",
-        cost: 75
-      },
-      {
-        id: "avatar",
-        franchise: "Avatar: The Last Airbender",
-        title: "Four Elements Bending",
-        desc: "Master Water, Earth, Fire, and Air to counter incoming elemental attacks.",
-        emoji: "☯️",
-        gradient: "linear-gradient(135deg, #0c4a6e, #15803d, #b45309)",
-        url: "./games/avatar/index.html",
-        cost: 85
-      },
-      {
-        id: "mario",
-        franchise: "Super Mario",
-        title: "Mushroom Kingdom Dash",
-        desc: "Leap over Warp Pipes, stomp Goombas, and collect gleaming gold coins.",
-        emoji: "🍄",
-        gradient: "linear-gradient(135deg, #dc2626, #2563eb, #16a34a)",
-        url: "./games/mario/index.html",
-        cost: 95
-      },
-      {
-        id: "pokemon",
-        franchise: "Pokémon",
-        title: "Poké-Catcher Safari",
-        desc: "Throw Poké Balls in the tall grass to catch wild Pokémon and dodge Voltorbs.",
-        emoji: "⚡",
-        gradient: "linear-gradient(135deg, #14532d, #ca8a04, #dc2626)",
-        url: "./games/pokemon/index.html",
-        cost: 110
-      }
+      { id: "httyd", cat: "fantasy", franchise: "HTTYD", title: "HTTYD: Skies of Berk", desc: "Soar over Berk, catch fish for combos, and blast purple eels with plasma fire.", gradient: "radial-gradient(circle at top, #1d4ed8, #0f172a)", url: "./games/httyd/index.html", cost: 0 },
+      { id: "spiderverse", cat: "scifi", franchise: "Spider-Verse", title: "Multiverse Web Swing", desc: "Swing across Brooklyn skyscrapers, dodge collider portals, and collect glitch tokens.", gradient: "radial-gradient(circle at top, #be123c, #1e1b4b)", url: "./games/spiderverse/index.html", cost: 15 },
+      { id: "pandora", cat: "scifi", franchise: "Avatar (Pandora)", title: "Pandora: Ikran Sky-Flight", desc: "Ride your banshee through floating mountains and gather glowing Eywa Woodsprites.", gradient: "radial-gradient(circle at top, #0d9488, #042f2e)", url: "./games/pandora/index.html", cost: 25 },
+      { id: "avengers", cat: "scifi", franchise: "Marvel Avengers", title: "Avengers: Infinity Defense", desc: "Fire Arc Repulsors at Chitauri drones and collect all six Infinity Stones.", gradient: "radial-gradient(circle at top, #b45309, #450a0a)", url: "./games/avengers/index.html", cost: 35 },
+      { id: "hogwarts", cat: "fantasy", franchise: "Harry Potter", title: "Hogwarts: Snitch & Spells", desc: "Ride your broomstick, catch Golden Snitches, and cast Stupefy at Bludgers.", gradient: "radial-gradient(circle at top, #991b1b, #2e1065)", url: "./games/hogwarts/index.html", cost: 45 },
+      { id: "strangerthings", cat: "scifi", franchise: "Stranger Things", title: "Upside Down: Rift Escape", desc: "Pedal through Hawkins, grab Eggo Waffles & Walkman tapes, and dodge Rifts.", gradient: "radial-gradient(circle at top, #991b1b, #09040e)", url: "./games/strangerthings/index.html", cost: 55 },
+      { id: "ghibli", cat: "fantasy", franchise: "Spirited Away", title: "Bathhouse Spirit Rush", desc: "Guide your soot-sprite tray to catch herbal bath tokens and star candies.", gradient: "radial-gradient(circle at top, #047857, #451a03)", url: "./games/ghibli/index.html", cost: 65 },
+      { id: "starwars", cat: "scifi", franchise: "Star Wars", title: "Trench Run: Rebel Strike", desc: "Pilot your X-Wing through deep space and blast TIE Fighters and asteroids.", gradient: "radial-gradient(circle at top, #334155, #090d16)", url: "./games/starwars/index.html", cost: 75 },
+      { id: "avatar", cat: "fantasy", franchise: "Avatar: The Last Airbender", title: "Four Elements Bending", desc: "Master Water, Earth, Fire, and Air to counter incoming elemental attacks.", gradient: "radial-gradient(circle at top, #0369a1, #14532d)", url: "./games/avatar/index.html", cost: 85 },
+      { id: "mario", cat: "fantasy", franchise: "Super Mario", title: "Mushroom Kingdom Dash", desc: "Leap over Warp Pipes, stomp Goombas, and collect gleaming gold coins.", gradient: "radial-gradient(circle at top, #dc2626, #1d4ed8)", url: "./games/mario/index.html", cost: 95 },
+      { id: "pokemon", cat: "fantasy", franchise: "Pokémon", title: "Poké-Catcher Safari", desc: "Throw Poké Balls in the tall grass to catch wild Pokémon and dodge Voltorbs.", gradient: "radial-gradient(circle at top, #15803d, #713f12)", url: "./games/pokemon/index.html", cost: 110 }
     ];
+
+    let activeFilter = "all";
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeFilter = btn.dataset.filter;
+        renderHub();
+      });
+    });
+
+    function getScholarRank(count) {
+      if (count >= 11) return "Grandmaster 👑";
+      if (count >= 7) return "Archmage 🔮";
+      if (count >= 4) return "Adept ⚡";
+      return "Apprentice 🌟";
+    }
 
     function renderHub() {
       const coins = StudyBank.getCoins();
       const unlocked = StudyBank.getUnlocked();
       const upgrades = StudyBank.getUpgrades();
-      document.getElementById("coinDisplay").textContent = `🪙 ${coins} Coins`;
+
+      document.getElementById("coinDisplay").textContent = `${coins} 🪙`;
+      document.getElementById("unlockedCount").textContent = unlocked.length;
+      document.getElementById("rankDisplay").textContent = getScholarRank(unlocked.length);
 
       // Render Shop
       const shopGrid = document.getElementById("shopGrid");
@@ -262,7 +419,7 @@
         const owned = !!upgrades[u.key];
         const canBuy = !owned && coins >= u.cost;
         const item = document.createElement("div");
-        item.className = "shop-card";
+        item.className = "shop-card glass-panel";
         item.innerHTML = `
           <div class="shop-info">
             <h3>${u.title}</h3>
@@ -294,24 +451,29 @@
 
       GAMES.forEach(game => {
         const isUnlocked = unlocked.includes(game.id) || game.cost === 0;
-        const canAfford = coins >= game.cost;
+        if (activeFilter === "unlocked" && !isUnlocked) return;
+        if (activeFilter === "fantasy" && game.cat !== "fantasy") return;
+        if (activeFilter === "scifi" && game.cat !== "scifi") return;
 
+        const canAfford = coins >= game.cost;
         const card = document.createElement("div");
-        card.className = "card";
+        card.className = "game-card glass-panel";
         card.innerHTML = `
-          <div class="banner" style="background: ${game.gradient};">
-            <span>${game.emoji}</span>
-            <span class="badge">${isUnlocked ? "Unlocked" : `🔒 ${game.cost} Coins`}</span>
+          <div class="card-art" style="background: ${game.gradient};">
+            ${SVGS[game.id] || ""}
+            <span class="status-pill ${isUnlocked ? "unlocked" : "locked"}">
+              ${isUnlocked ? "✓ Unlocked" : `🔒 ${game.cost} Coins`}
+            </span>
           </div>
-          <div class="card-body">
-            <div class="franchise">${game.franchise}</div>
-            <h2 class="card-title">${game.title}</h2>
+          <div class="card-content">
+            <div class="franchise-tag">${game.franchise}</div>
+            <h3 class="card-title">${game.title}</h3>
             <p class="card-desc">${game.desc}</p>
             ${
               isUnlocked
-                ? `<a class="launch-btn" href="${game.url}">Play Game</a>`
-                : `<button class="launch-btn locked-btn ${canAfford ? "can-unlock" : ""}" data-id="${game.id}" data-cost="${game.cost}">
-                    ${canAfford ? `Unlock for ${game.cost} 🪙` : `Need ${game.cost} 🪙 to Unlock`}
+                ? `<a class="action-btn btn-play" href="${game.url}">Play World →</a>`
+                : `<button class="action-btn ${canAfford ? "btn-unlock-ready" : "btn-locked"}" data-id="${game.id}" data-cost="${game.cost}">
+                    ${canAfford ? `Unlock World (${game.cost} 🪙)` : `Requires ${game.cost} 🪙`}
                   </button>`
             }
           </div>
@@ -319,7 +481,7 @@
         grid.appendChild(card);
       });
 
-      document.querySelectorAll(".locked-btn").forEach(btn => {
+      document.querySelectorAll("[data-id]").forEach(btn => {
         btn.addEventListener("click", () => {
           const id = btn.dataset.id;
           const cost = parseInt(btn.dataset.cost, 10);
@@ -328,7 +490,7 @@
             StudyBank.unlockGame(id);
             renderHub();
           } else {
-            alert(`Earn ${cost - StudyBank.getCoins()} more Study Coins in the Study App or unlocked games!`);
+            alert(`Earn ${cost - StudyBank.getCoins()} more Study Coins in Study Studio!`);
           }
         });
       });
