@@ -3,178 +3,360 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Study Forge — All-Majors Notes & Quiz Studio 📚</title>
+  <title>Study Forge — All-Majors Notes &amp; Quiz Studio 📚</title>
+  <link rel="stylesheet" href="../shared/theme.css" />
   <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: #060913;
-      color: #f8fafc;
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      min-height: 100vh;
-      padding: 18px 14px 56px;
+    .container { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+
+    /* Glass Hero Header */
+    .hero-header {
+      border-radius: 22px;
+      padding: 20px 24px;
+      margin-bottom: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
     }
-    .container { max-width: 920px; margin: 0 auto; }
-    header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 12px; padding-bottom: 18px; border-bottom: 1px solid rgba(148, 163, 184, 0.15); margin-bottom: 20px;
+    .brand-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.1px;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
     }
     h1 {
-      margin: 0; font-size: 24px;
-      background: linear-gradient(90deg, #34d399, #38bdf8, #818cf8);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin: 0;
+      font-size: 28px;
+      font-weight: 800;
+      background: linear-gradient(100deg, #ffffff 15%, #34d399 55%, #38bdf8 95%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
-    .subtitle { margin: 4px 0 0; color: #94a3b8; font-size: 13px; }
-    .nav-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .subtitle { margin: 4px 0 0; color: var(--text-muted); font-size: 13px; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
     .coin-pill {
-      background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(250, 204, 21, 0.35);
-      color: #facc15; padding: 7px 14px; border-radius: 999px; font-weight: 700; font-size: 14px;
+      background: rgba(9, 13, 24, 0.78);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      color: var(--accent-gold);
+      padding: 9px 16px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 15px;
+      font-family: 'Space Grotesk', sans-serif;
     }
     .arcade-link {
-      background: linear-gradient(135deg, #38bdf8, #6366f1); color: white; text-decoration: none;
-      padding: 8px 16px; border-radius: 999px; font-weight: 700; font-size: 13px;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      color: white;
+      text-decoration: none;
+      padding: 11px 20px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 13px;
+      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.3);
+      transition: transform 0.15s ease;
     }
+    .arcade-link:hover { transform: translateY(-2px); }
 
-    .tabs { display: flex; gap: 8px; margin-bottom: 18px; overflow-x: auto; padding-bottom: 4px; }
+    /* Navigation Tabs */
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 4px; }
     .tab-btn {
-      background: #111827; color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.2);
-      padding: 9px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      background: rgba(15, 23, 42, 0.65);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
     }
-    .tab-btn.active { background: #1e293b; color: #38bdf8; border-color: #38bdf8; }
+    .tab-btn:hover { border-color: rgba(56, 189, 248, 0.4); color: #ffffff; }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      color: #ffffff;
+      border-color: var(--accent-cyan);
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.18);
+    }
     .panel { display: none; }
     .panel.active { display: block; }
 
     /* 8-Major Grid */
     .mode-bar {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
-      gap: 8px; margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
     }
     .mode-card {
-      background: #0f172a; border: 1px solid rgba(148, 163, 184, 0.18);
-      border-radius: 12px; padding: 10px 12px; cursor: pointer; text-align: left;
-      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 12px 14px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.18s ease;
     }
-    .mode-card:hover { border-color: rgba(56, 189, 248, 0.5); }
+    .mode-card:hover {
+      border-color: rgba(56, 189, 248, 0.45);
+      transform: translateY(-2px);
+    }
     .mode-card.active {
-      background: rgba(56, 189, 248, 0.14);
-      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent-cyan);
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.15);
     }
-    .mode-title { font-size: 13px; font-weight: 700; color: #f8fafc; display: block; margin-bottom: 2px; }
-    .mode-sub { font-size: 11px; color: #94a3b8; display: block; }
+    .mode-title { font-size: 13px; font-weight: 700; color: #f8fafc; display: block; margin-bottom: 3px; }
+    .mode-sub { font-size: 11px; color: var(--text-muted); display: block; }
 
     .toolbar {
-      display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
     }
     select, input, textarea {
-      background: #090d16; border: 1px solid #334155; color: #f8fafc;
-      padding: 10px 12px; border-radius: 10px; font-size: 14px; font-family: inherit;
+      background: rgba(6, 9, 19, 0.85);
+      border: 1px solid var(--border-subtle);
+      color: #f8fafc;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-family: inherit;
     }
-    select { font-weight: 600; color: #38bdf8; min-width: 210px; }
+    select:focus, input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+    }
+    select { font-weight: 700; color: var(--accent-cyan); min-width: 220px; }
 
     .box {
-      background: linear-gradient(180deg, #111827, #0f172a);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      border-radius: 18px; padding: 20px; margin-bottom: 16px;
+      border-radius: 20px;
+      padding: 22px;
+      margin-bottom: 18px;
     }
-    .box h3 { margin: 0 0 8px; font-size: 16px; color: #f8fafc; }
-    .hint { margin: 0 0 12px; font-size: 13px; color: #94a3b8; line-height: 1.5; }
-    code { background: #1e293b; padding: 2px 6px; border-radius: 5px; color: #38bdf8; }
+    .box h3 { margin: 0 0 8px; font-size: 18px; color: #ffffff; }
+    .hint { margin: 0 0 14px; font-size: 13px; color: var(--text-muted); line-height: 1.55; }
+    code { background: rgba(30, 41, 59, 0.9); padding: 2px 7px; border-radius: 6px; color: var(--accent-cyan); }
 
     textarea.notes-editor {
-      width: 100%; min-height: 230px; line-height: 1.6; resize: vertical;
-      border-color: rgba(56, 189, 248, 0.3); margin-bottom: 14px;
+      width: 100%;
+      min-height: 240px;
+      line-height: 1.65;
+      resize: vertical;
+      border-color: rgba(56, 189, 248, 0.25);
+      margin-bottom: 16px;
     }
 
     .btn-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .btn {
-      border: none; padding: 11px 18px; border-radius: 12px; font-size: 14px;
-      font-weight: 700; cursor: pointer; color: white; transition: transform 0.12s ease;
+      border: none;
+      padding: 11px 18px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      color: white;
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
     }
     .btn:active { transform: scale(0.97); }
-    .btn-primary { background: linear-gradient(135deg, #10b981, #059669); }
-    .btn-accent { background: linear-gradient(135deg, #38bdf8, #6366f1); }
-    .btn-muted { background: #1e293b; border: 1px solid #334155; color: #cbd5e1; }
-    .btn-danger { background: rgba(220, 38, 38, 0.2); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #059669);
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.28);
+    }
+    .btn-accent {
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.28);
+    }
+    .btn-muted {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid var(--border-subtle);
+      color: #e2e8f0;
+    }
+    .btn-danger {
+      background: rgba(220, 38, 38, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
 
     /* Quiz UI */
     .quiz-header {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 14px; font-size: 13px; color: #94a3b8; flex-wrap: wrap; gap: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+      gap: 8px;
     }
     .progress-bar {
-      width: 100%; height: 8px; background: #1e293b; border-radius: 999px;
-      overflow: hidden; margin-bottom: 20px;
+      width: 100%;
+      height: 8px;
+      background: rgba(30, 41, 59, 0.8);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 20px;
     }
     .progress-fill {
-      height: 100%; width: 0%; background: linear-gradient(90deg, #34d399, #38bdf8);
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #34d399, #38bdf8);
       transition: width 0.25s ease;
     }
     .badge-tag {
-      display: inline-block; background: rgba(56, 189, 248, 0.15); color: #38bdf8;
-      border: 1px solid rgba(56, 189, 248, 0.3); font-size: 11px; font-weight: 700;
-      padding: 3px 9px; border-radius: 999px; margin-bottom: 8px; text-transform: uppercase;
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
     }
     .question-text {
-      font-size: 19px; font-weight: 700; line-height: 1.45; margin-bottom: 18px; color: #f8fafc;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.45;
+      margin-bottom: 20px;
+      color: #ffffff;
     }
     .options-grid {
-      display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
     }
     .option-btn {
-      background: #090d16; border: 1px solid #334155; color: #f1f5f9;
-      padding: 14px 16px; border-radius: 12px; text-align: left; font-size: 14px;
-      font-weight: 500; cursor: pointer; line-height: 1.4;
+      background: rgba(6, 9, 19, 0.8);
+      border: 1px solid var(--border-subtle);
+      color: #f1f5f9;
+      padding: 14px 16px;
+      border-radius: 12px;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      line-height: 1.45;
+      transition: all 0.15s ease;
     }
-    .option-btn:hover:not(:disabled) { border-color: #38bdf8; background: #111827; }
-    .option-btn.correct { background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #6ee7b7; font-weight: 700; }
-    .option-btn.wrong { background: rgba(239, 68, 68, 0.2); border-color: #ef4444; color: #fca5a5; }
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--accent-cyan);
+      background: rgba(30, 41, 59, 0.7);
+    }
+    .option-btn.correct {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: #10b981;
+      color: #6ee7b7;
+      font-weight: 700;
+    }
+    .option-btn.wrong {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: #ef4444;
+      color: #fca5a5;
+    }
 
     .type-row { display: flex; gap: 10px; margin-bottom: 14px; }
     .type-row input { flex: 1; font-size: 15px; }
 
     /* Quantitative Scratchpad Calculator */
     .scratchpad {
-      background: #090d16; border: 1px dashed #334155; border-radius: 12px;
-      padding: 12px; margin-bottom: 14px; display: none;
+      background: rgba(6, 9, 19, 0.75);
+      border: 1px dashed rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 16px;
+      display: none;
     }
-    .scratchpad-title { font-size: 12px; color: #38bdf8; font-weight: 700; margin-bottom: 6px; }
+    .scratchpad-title { font-size: 12px; color: var(--accent-cyan); font-weight: 700; margin-bottom: 6px; }
     .calc-row { display: flex; gap: 8px; }
     .calc-row input { flex: 1; font-family: monospace; }
 
     .feedback-banner {
-      padding: 12px 16px; border-radius: 12px; font-size: 14px; font-weight: 600;
-      margin-bottom: 14px; display: none; line-height: 1.45;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      display: none;
+      line-height: 1.45;
     }
     .feedback-banner.good { display: block; background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
     .feedback-banner.bad { display: block; background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
 
-    .time-display { font-size: 56px; font-weight: 800; font-variant-numeric: tabular-nums; margin: 14px 0 20px; text-align: center; }
+    .time-display {
+      font-size: 62px;
+      font-weight: 800;
+      font-family: 'Space Grotesk', sans-serif;
+      font-variant-numeric: tabular-nums;
+      margin: 14px 0 22px;
+      text-align: center;
+      color: #ffffff;
+    }
     .presets { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
     .preset-btn {
-      background: #1e293b; color: #cbd5e1; border: 1px solid #334155;
-      padding: 6px 12px; border-radius: 999px; font-size: 12px; cursor: pointer;
+      background: rgba(30, 41, 59, 0.75);
+      color: #cbd5e1;
+      border: 1px solid var(--border-subtle);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
     }
-    .preset-btn.active { border-color: #34d399; color: #34d399; }
+    .preset-btn.active { border-color: #34d399; color: #34d399; background: rgba(16, 185, 129, 0.14); }
 
     .toast {
-      position: fixed; bottom: 20px; right: 20px; left: 20px; max-width: 340px; margin: 0 auto;
-      text-align: center; background: #10b981; color: #052e16; font-weight: 700;
-      padding: 12px 18px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-      opacity: 0; transform: translateY(15px); transition: all 0.25s ease; pointer-events: none; z-index: 20;
+      position: fixed;
+      bottom: 22px;
+      right: 20px;
+      left: 20px;
+      max-width: 340px;
+      margin: 0 auto;
+      text-align: center;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      font-weight: 700;
+      padding: 12px 18px;
+      border-radius: 14px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(15px);
+      transition: all 0.25s ease;
+      pointer-events: none;
+      z-index: 20;
     }
     .toast.show { opacity: 1; transform: translateY(0); }
   </style>
 </head>
 <body>
+  <div class="bg-grid"></div>
   <div class="container">
-    <header>
+    <header class="hero-header glass-panel">
       <div>
-        <h1>Study Forge: All-Majors Studio</h1>
-        <p class="subtitle">Adaptive notes &amp; quiz engines for STEM, Pre-Med, CS, Law, Business, Psych &amp; Humanities.</p>
+        <div class="brand-eyebrow">🧠 All-Majors Adaptive Learning</div>
+        <h1>Study Forge Studio</h1>
+        <p class="subtitle">Take notes for any major, generate instant quizzes, and earn Arcade Coins.</p>
       </div>
       <div class="nav-actions">
-        <span class="coin-pill" id="coinDisplay">🪙 0 Coins</span>
-        <a href="../index.html" class="arcade-link">🕹️ Back to Arcade</a>
+        <span class="coin-pill" id="coinDisplay">0 🪙</span>
+        <a href="../index.html" class="arcade-link">🕹️ Back to Arcade Hub</a>
       </div>
     </header>
 
@@ -230,7 +412,7 @@
         <button class="btn btn-danger" id="deleteNotebookBtn">Delete</button>
       </div>
 
-      <div class="box">
+      <div class="box glass-panel">
         <h3 id="editorTitle">Engineering &amp; Physics Notes</h3>
         <p class="hint" id="editorHint"></p>
         <textarea class="notes-editor" id="notesTextarea"></textarea>
@@ -244,7 +426,7 @@
 
     <!-- 2. Interactive Quiz Panel -->
     <div class="panel" id="quizTab">
-      <div class="box">
+      <div class="box glass-panel">
         <div class="quiz-header">
           <span id="quizSubjectLabel">Subject</span>
           <span id="quizProgressText">Question 1 of 5</span>
@@ -283,13 +465,13 @@
 
     <!-- 3. Focus Timer Panel -->
     <div class="panel" id="timerTab">
-      <div class="box" style="text-align:center;">
+      <div class="box glass-panel" style="text-align:center;">
         <h3>Deep Focus Timer</h3>
         <p class="hint">Stay focused while working problem sets, reading cases, or reviewing notes.</p>
         <div class="presets">
           <button class="preset-btn active" data-mins="15" data-reward="15">15 Min (+15 🪙)</button>
           <button class="preset-btn" data-mins="25" data-reward="30">25 Min Pomodoro (+30 🪙)</button>
-          <button class="preset-btn" data-mins="45" data-reward="60">45 Min Deep Work (+60 🪙)</button>
+          <button class="preset-btn" data-mins="45" data-reward="60">45 Min Problem Set (+60 🪙)</button>
         </div>
         <div class="time-display" id="timeDisplay">15:00</div>
         <div class="btn-row" style="justify-content:center;">
@@ -301,13 +483,13 @@
 
     <!-- 4. Phone / PC Sync Panel -->
     <div class="panel" id="syncTab">
-      <div class="box">
+      <div class="box glass-panel">
         <h3>📤 Export Save Code (Move Phone ↔ PC)</h3>
-        <p class="hint">Copy this code to transfer all your Study Coins, unlocked games, and class notebooks across devices.</p>
+        <p class="hint">Copy this code to transfer all your Study Coins, unlocked worlds, power-ups, and class notebooks across devices.</p>
         <textarea id="exportCodeBox" readonly style="width:100%; min-height:80px; font-size:12px; margin-bottom:10px;"></textarea>
         <button class="btn btn-accent" id="copySyncBtn">Copy Transfer Code</button>
       </div>
-      <div class="box">
+      <div class="box glass-panel">
         <h3>📥 Restore From Code</h3>
         <textarea id="importCodeBox" placeholder="Paste transfer code here..." style="width:100%; min-height:80px; font-size:12px; margin-bottom:10px;"></textarea>
         <button class="btn btn-primary" id="loadSyncBtn">Restore Progress &amp; Notes</button>
@@ -322,7 +504,7 @@
       getCoins: () => parseInt(localStorage.getItem("studyCoins") || "0", 10),
       setCoins: (val) => {
         localStorage.setItem("studyCoins", Math.max(0, val));
-        document.getElementById("coinDisplay").textContent = `🪙 ${Math.max(0, val)} Coins`;
+        document.getElementById("coinDisplay").textContent = `${Math.max(0, val)} 🪙`;
       },
       addCoins: (amount) => {
         const total = StudyBank.getCoins() + amount;
@@ -729,7 +911,7 @@
       }
     }
 
-    // Tabs & Sync
+    // Tabs & Sync (Includes Power-Up Upgrades too!)
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -744,6 +926,7 @@
       const payload = {
         coins: StudyBank.getCoins(),
         unlocked: JSON.parse(localStorage.getItem("unlockedGames") || '["httyd"]'),
+        upgrades: JSON.parse(localStorage.getItem("arcadeUpgrades") || "{}"),
         notebooks: notebooks
       };
       document.getElementById("exportCodeBox").value = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
@@ -762,6 +945,7 @@
         const data = JSON.parse(decodeURIComponent(escape(atob(raw))));
         if (typeof data.coins === "number") StudyBank.setCoins(data.coins);
         if (Array.isArray(data.unlocked)) localStorage.setItem("unlockedGames", JSON.stringify(data.unlocked));
+        if (data.upgrades) localStorage.setItem("arcadeUpgrades", JSON.stringify(data.upgrades));
         if (data.notebooks) {
           notebooks = data.notebooks;
           localStorage.setItem("studyNotebooksV3", JSON.stringify(notebooks));
@@ -769,7 +953,7 @@
           renderNotebooks();
         }
         document.getElementById("importCodeBox").value = "";
-        showToast("Notebooks & Coins Restored! 🎉");
+        showToast("Notebooks, Upgrades & Coins Restored! 🎉");
       } catch (e) {
         alert("Invalid Transfer Code.");
       }
