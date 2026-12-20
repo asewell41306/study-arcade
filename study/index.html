@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Study Forge — Notes to Quiz Studio 📝</title>
+  <title>Study Forge — All-Majors Notes & Quiz Studio 📚</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -14,7 +14,7 @@
       min-height: 100vh;
       padding: 18px 14px 56px;
     }
-    .container { max-width: 860px; margin: 0 auto; }
+    .container { max-width: 920px; margin: 0 auto; }
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 12px; padding-bottom: 18px; border-bottom: 1px solid rgba(148, 163, 184, 0.15); margin-bottom: 20px;
@@ -44,6 +44,24 @@
     .panel { display: none; }
     .panel.active { display: block; }
 
+    /* 8-Major Grid */
+    .mode-bar {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 8px; margin-bottom: 16px;
+    }
+    .mode-card {
+      background: #0f172a; border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 12px; padding: 10px 12px; cursor: pointer; text-align: left;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+    }
+    .mode-card:hover { border-color: rgba(56, 189, 248, 0.5); }
+    .mode-card.active {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: #38bdf8;
+    }
+    .mode-title { font-size: 13px; font-weight: 700; color: #f8fafc; display: block; margin-bottom: 2px; }
+    .mode-sub { font-size: 11px; color: #94a3b8; display: block; }
+
     .toolbar {
       display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap;
     }
@@ -51,7 +69,7 @@
       background: #090d16; border: 1px solid #334155; color: #f8fafc;
       padding: 10px 12px; border-radius: 10px; font-size: 14px; font-family: inherit;
     }
-    select { font-weight: 600; color: #38bdf8; min-width: 190px; }
+    select { font-weight: 600; color: #38bdf8; min-width: 210px; }
 
     .box {
       background: linear-gradient(180deg, #111827, #0f172a);
@@ -81,7 +99,7 @@
     /* Quiz UI */
     .quiz-header {
       display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 14px; font-size: 13px; color: #94a3b8;
+      margin-bottom: 14px; font-size: 13px; color: #94a3b8; flex-wrap: wrap; gap: 8px;
     }
     .progress-bar {
       width: 100%; height: 8px; background: #1e293b; border-radius: 999px;
@@ -91,16 +109,21 @@
       height: 100%; width: 0%; background: linear-gradient(90deg, #34d399, #38bdf8);
       transition: width 0.25s ease;
     }
+    .badge-tag {
+      display: inline-block; background: rgba(56, 189, 248, 0.15); color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.3); font-size: 11px; font-weight: 700;
+      padding: 3px 9px; border-radius: 999px; margin-bottom: 8px; text-transform: uppercase;
+    }
     .question-text {
-      font-size: 20px; font-weight: 700; line-height: 1.45; margin-bottom: 20px; color: #f8fafc;
+      font-size: 19px; font-weight: 700; line-height: 1.45; margin-bottom: 18px; color: #f8fafc;
     }
     .options-grid {
       display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 16px;
     }
     .option-btn {
       background: #090d16; border: 1px solid #334155; color: #f1f5f9;
-      padding: 14px 16px; border-radius: 12px; text-align: left; font-size: 15px;
-      font-weight: 500; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease;
+      padding: 14px 16px; border-radius: 12px; text-align: left; font-size: 14px;
+      font-weight: 500; cursor: pointer; line-height: 1.4;
     }
     .option-btn:hover:not(:disabled) { border-color: #38bdf8; background: #111827; }
     .option-btn.correct { background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #6ee7b7; font-weight: 700; }
@@ -109,14 +132,22 @@
     .type-row { display: flex; gap: 10px; margin-bottom: 14px; }
     .type-row input { flex: 1; font-size: 15px; }
 
+    /* Quantitative Scratchpad Calculator */
+    .scratchpad {
+      background: #090d16; border: 1px dashed #334155; border-radius: 12px;
+      padding: 12px; margin-bottom: 14px; display: none;
+    }
+    .scratchpad-title { font-size: 12px; color: #38bdf8; font-weight: 700; margin-bottom: 6px; }
+    .calc-row { display: flex; gap: 8px; }
+    .calc-row input { flex: 1; font-family: monospace; }
+
     .feedback-banner {
       padding: 12px 16px; border-radius: 12px; font-size: 14px; font-weight: 600;
-      margin-bottom: 14px; display: none;
+      margin-bottom: 14px; display: none; line-height: 1.45;
     }
     .feedback-banner.good { display: block; background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
     .feedback-banner.bad { display: block; background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
 
-    /* Focus Timer */
     .time-display { font-size: 56px; font-weight: 800; font-variant-numeric: tabular-nums; margin: 14px 0 20px; text-align: center; }
     .presets { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
     .preset-btn {
@@ -138,8 +169,8 @@
   <div class="container">
     <header>
       <div>
-        <h1>Study Forge: Notes → Quiz</h1>
-        <p class="subtitle">Type or paste class notes, turn them into an instant quiz, and earn Arcade Coins.</p>
+        <h1>Study Forge: All-Majors Studio</h1>
+        <p class="subtitle">Adaptive notes &amp; quiz engines for STEM, Pre-Med, CS, Law, Business, Psych &amp; Humanities.</p>
       </div>
       <div class="nav-actions">
         <span class="coin-pill" id="coinDisplay">🪙 0 Coins</span>
@@ -148,38 +179,72 @@
     </header>
 
     <div class="tabs">
-      <button class="tab-btn active" data-tab="notesTab">📝 1. My Notes</button>
-      <button class="tab-btn" data-tab="quizTab">🧠 2. Take Quiz</button>
+      <button class="tab-btn active" data-tab="notesTab">📝 1. Study Notes</button>
+      <button class="tab-btn" data-tab="quizTab">🧠 2. Adaptive Quiz</button>
       <button class="tab-btn" data-tab="timerTab">⏱️ Focus Timer</button>
       <button class="tab-btn" data-tab="syncTab">📲 Phone / PC Sync</button>
     </div>
 
     <!-- 1. Notes Editor Panel -->
     <div class="panel active" id="notesTab">
+      <div class="mode-bar" id="modeBar">
+        <div class="mode-card active" data-mode="engineering">
+          <span class="mode-title">⚙️ Engineering / Physics</span>
+          <span class="mode-sub">Formulas, SI units &amp; calc</span>
+        </div>
+        <div class="mode-card" data-mode="premed">
+          <span class="mode-title">🩺 Pre-Med / Nursing</span>
+          <span class="mode-sub">Clinical vignettes &amp; anatomy</span>
+        </div>
+        <div class="mode-card" data-mode="cs">
+          <span class="mode-title">💻 Computer Science</span>
+          <span class="mode-sub">Big-O, syntax &amp; logic</span>
+        </div>
+        <div class="mode-card" data-mode="prelaw">
+          <span class="mode-title">⚖️ Pre-Law (IRAC)</span>
+          <span class="mode-sub">Case | Holding | Facts</span>
+        </div>
+        <div class="mode-card" data-mode="business">
+          <span class="mode-title">📈 Business / Finance</span>
+          <span class="mode-sub">Ratios, economics &amp; calc</span>
+        </div>
+        <div class="mode-card" data-mode="psych">
+          <span class="mode-title">🧠 Psychology</span>
+          <span class="mode-sub">Concept | Theory | Scenario</span>
+        </div>
+        <div class="mode-card" data-mode="humanities">
+          <span class="mode-title">🏛️ History / Humanities</span>
+          <span class="mode-sub">Event | Impact | Era</span>
+        </div>
+        <div class="mode-card" data-mode="general">
+          <span class="mode-title">📚 General / Languages</span>
+          <span class="mode-sub">Fast Term - Definition</span>
+        </div>
+      </div>
+
       <div class="toolbar">
         <select id="notebookSelect"></select>
-        <button class="btn btn-muted" id="newNotebookBtn">+ New Subject</button>
-        <button class="btn btn-muted" id="shareNotebookBtn">🔗 Share Notes Link</button>
+        <button class="btn btn-muted" id="newNotebookBtn">+ New Notebook</button>
+        <button class="btn btn-muted" id="insertTemplateBtn">✨ Load Sample Notes</button>
+        <button class="btn btn-muted" id="shareNotebookBtn">🔗 Share</button>
         <button class="btn btn-danger" id="deleteNotebookBtn">Delete</button>
       </div>
 
       <div class="box">
-        <h3>Class Notes</h3>
-        <p class="hint">
-          Write notes naturally—any line formatted as <code>Term - Definition</code>, <code>Term: Definition</code>, or <code>Question? - Answer</code> automatically becomes a quiz question! (Headings without <code>-</code> or <code>:</code> are safely ignored.)
-        </p>
-        <textarea class="notes-editor" id="notesTextarea" placeholder="Type or paste your notes here..."></textarea>
+        <h3 id="editorTitle">Engineering &amp; Physics Notes</h3>
+        <p class="hint" id="editorHint"></p>
+        <textarea class="notes-editor" id="notesTextarea"></textarea>
         <div class="btn-row">
           <button class="btn btn-muted" id="saveNotesBtn">💾 Save Notes</button>
-          <button class="btn btn-primary" id="makeQuizMcBtn">⚡ Turn Notes into Multiple Choice Quiz</button>
-          <button class="btn btn-accent" id="makeQuizTypeBtn">✍️ Type-Answer Quiz (+4 🪙)</button>
+          <button class="btn btn-primary" id="makeQuizMcBtn">⚡ Multiple Choice Quiz (+3 🪙)</button>
+          <button class="btn btn-accent" id="makeQuizTypeBtn">✍️ Active Recall Quiz (+4 🪙)</button>
         </div>
       </div>
     </div>
 
     <!-- 2. Interactive Quiz Panel -->
     <div class="panel" id="quizTab">
-      <div class="box" id="quizCardBox">
+      <div class="box">
         <div class="quiz-header">
           <span id="quizSubjectLabel">Subject</span>
           <span id="quizProgressText">Question 1 of 5</span>
@@ -187,7 +252,18 @@
         </div>
         <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
 
-        <div class="question-text" id="questionText">Click "Turn Notes into Quiz" in the Notes tab to begin!</div>
+        <span class="badge-tag" id="questionTypeBadge">Concept Check</span>
+        <div class="question-text" id="questionText">Click a Quiz button in the Notes tab to start!</div>
+
+        <!-- Quantitative Scratchpad Calculator (Engineering & Business) -->
+        <div class="scratchpad" id="quantScratchpad">
+          <div class="scratchpad-title">🧮 Quantitative Scratchpad Calculator (e.g., 9.81 * 5^2 / 2)</div>
+          <div class="calc-row">
+            <input type="text" id="calcInput" placeholder="Type math expression..." />
+            <button class="btn btn-muted" id="calcEvalBtn" style="padding:8px 14px;">=</button>
+            <input type="text" id="calcOutput" readonly placeholder="Result" style="width:120px; color:#34d399; font-weight:700;" />
+          </div>
+        </div>
 
         <div class="options-grid" id="optionsGrid"></div>
 
@@ -208,8 +284,8 @@
     <!-- 3. Focus Timer Panel -->
     <div class="panel" id="timerTab">
       <div class="box" style="text-align:center;">
-        <h3>Pomodoro Focus Timer</h3>
-        <p class="hint">Stay focused while reading or rewriting notes to earn bonus Study Coins.</p>
+        <h3>Deep Focus Timer</h3>
+        <p class="hint">Stay focused while working problem sets, reading cases, or reviewing notes.</p>
         <div class="presets">
           <button class="preset-btn active" data-mins="15" data-reward="15">15 Min (+15 🪙)</button>
           <button class="preset-btn" data-mins="25" data-reward="30">25 Min Pomodoro (+30 🪙)</button>
@@ -227,7 +303,7 @@
     <div class="panel" id="syncTab">
       <div class="box">
         <h3>📤 Export Save Code (Move Phone ↔ PC)</h3>
-        <p class="hint">Copy this code to transfer all your Study Coins, unlocked games, and class notebooks to another device.</p>
+        <p class="hint">Copy this code to transfer all your Study Coins, unlocked games, and class notebooks across devices.</p>
         <textarea id="exportCodeBox" readonly style="width:100%; min-height:80px; font-size:12px; margin-bottom:10px;"></textarea>
         <button class="btn btn-accent" id="copySyncBtn">Copy Transfer Code</button>
       </div>
@@ -264,29 +340,64 @@
 
     StudyBank.setCoins(StudyBank.getCoins());
 
-    // Default Sample Notebooks
-    const DEFAULT_NOTEBOOKS = {
-      "Biology: Cell Structure": [
-        "# Cell Organelles",
-        "Mitochondria - Generates ATP energy for the cell",
-        "Ribosome - Builds proteins from amino acids",
-        "Nucleus - Stores DNA and controls cell activities",
-        "Chloroplast - Converts sunlight into glucose in plants",
-        "Lysosome - Breaks down cellular waste and worn-out parts"
-      ].join("\n"),
-      "Calculus Derivatives": [
-        "Derivative of sin(x) - cos(x)",
-        "Derivative of cos(x) - -sin(x)",
-        "Derivative of e^x - e^x",
-        "Derivative of ln(x) - 1/x",
-        "Power Rule for x^n - n*x^(n-1)"
-      ].join("\n")
+    const MODE_META = {
+      engineering: {
+        title: "Engineering & Physics Notes",
+        hint: "Format lines as <code>Concept - Formula &amp; SI Units</code>. Quiz mode unlocks a scratchpad calculator!",
+        template: "# Statics, Circuits & Fluids\nNormal Stress (σ) - F / A (Pascals, N/m^2)\nHooke's Law - σ = E * ε (Young's Modulus times strain)\nBernoulli's Equation - P + 0.5*ρ*v^2 + ρ*g*h = constant\nOhm's Law - V = I * R (Volts = Amps * Ohms)\nKinetic Energy - 0.5 * m * v^2 (Joules)"
+      },
+      premed: {
+        title: "Pre-Med, Biology & Nursing Notes",
+        hint: "Format lines as <code>Condition or Structure | Mechanism / Function | Clinical Vignette</code> using <code>|</code> pipes for clinical scenario questions!",
+        template: "# Physiology & Pathology\nMyocardial Infarction | Ischemic necrosis of heart muscle due to coronary blockage | Patient presents with crushing substernal chest pain radiating to left arm\nMitochondria | Generates ATP via oxidative phosphorylation | Muscle cells contain thousands of these organelles\nType 1 Diabetes | Autoimmune destruction of pancreatic beta cells | Young patient with polyuria, polydipsia, and ketoacidosis\nHemoglobin | Iron-containing protein in RBCs that transports oxygen | Decreased levels lead to fatigue and pallor (anemia)"
+      },
+      cs: {
+        title: "Computer Science & Algorithms Notes",
+        hint: "Format lines as <code>Concept / Algorithm | Rule or Time Complexity | Code or Use Case</code> using <code>|</code> pipes!",
+        template: "# Data Structures & Algorithms\nBinary Search | O(log n) worst-case time complexity | Finding a target in a sorted array by halving search space\nHash Table | O(1) average lookup and insertion time | Mapping unique keys to values using a hash function\nMerge Sort | O(n log n) guaranteed divide-and-conquer sort | Recursively splitting a list in half and merging sorted halves\nStack (LIFO) | Last-In, First-Out linear data structure | Tracking function call frames and undo operations"
+      },
+      prelaw: {
+        title: "Pre-Law IRAC Case Briefs",
+        hint: "Format lines as <code>Case Name | Controlling Legal Rule / Holding | Key Facts / Issue</code> using <code>|</code> pipes.",
+        template: "# Constitutional & Torts Briefs\nMarbury v. Madison | Established judicial review allowing courts to strike down unconstitutional laws | Midnight judges commission dispute\nPalsgraf v. Long Island Railroad | Duty of care is owed only to foreseeable plaintiffs within the zone of danger | Scales fell after fireworks exploded on platform\nMiranda v. Arizona | Police must inform suspects of Fifth Amendment rights prior to custodial interrogation | Confession obtained without warning\nGideon v. Wainwright | Sixth Amendment guarantees state-appointed counsel to indigent felony defendants | Defendant forced to represent himself at trial"
+      },
+      business: {
+        title: "Business, Accounting & Finance Notes",
+        hint: "Format lines as <code>Financial Metric / Concept - Formula &amp; Interpretation</code>. Quiz mode unlocks the financial calculator!",
+        template: "# Corporate Finance & Economics\nNet Present Value (NPV) - Sum of discounted future cash flows minus initial investment\nReturn on Equity (ROE) - Net Income / Shareholders' Equity\nCurrent Ratio - Current Assets / Current Liabilities (measures short-term liquidity)\nGross Profit Margin - (Revenue - COGS) / Revenue\nOpportunity Cost - Value of the next best alternative foregone when making a choice"
+      },
+      psych: {
+        title: "Psychology Concepts & Scenarios",
+        hint: "Format lines as <code>Term / Bias | Definition | Real-World Scenario</code> using <code>|</code> pipes to test scenario recognition!",
+        template: "# Cognitive & Social Psychology\nConfirmation Bias | Tendency to search for or interpret info that confirms existing beliefs | Only reading news articles that agree with your opinion\nCognitive Dissonance | Mental discomfort from holding two conflicting beliefs or actions | Knowing smoking is harmful while continuing to smoke\nClassical Conditioning | Learning through association between a neutral stimulus and a natural reflex | Pavlov's dogs salivating at the sound of a bell\nBystander Effect | Individuals are less likely to help a victim when other people are present | Nobody calls 911 in a crowded subway station"
+      },
+      humanities: {
+        title: "History, Literature & Humanities Notes",
+        hint: "Format lines as <code>Event / Work | Historical Significance | Era or Context</code> using <code>|</code> pipes!",
+        template: "# World History & Literature\nPrinting Press (Gutenberg) | Democratized knowledge and accelerated the Renaissance and Reformation | Invented in Mainz, Germany around 1440\nMagna Carta | Established that the monarch is subject to the rule of law | Signed by King John of England in 1215\nThe Odyssey | Epic poem exploring heroism, loyalty, and homecoming | Attributed to Homer in Ancient Greece\nTreaty of Westphalia | Established the modern concept of state sovereignty | Ended the Thirty Years' War in 1648"
+      },
+      general: {
+        title: "General Study & Language Notes",
+        hint: "Format any line as <code>Term - Definition</code> or <code>Question: Answer</code>.",
+        template: "# General Study Notes\nEl conocimiento - Knowledge (Spanish)\nAprender - To learn (Spanish)\nPhotosynthesis - Converts light energy into chemical glucose\nHTTP - HyperText Transfer Protocol"
+      }
     };
 
-    let notebooks = JSON.parse(localStorage.getItem("studyNotebooks") || "null") || DEFAULT_NOTEBOOKS;
+    const DEFAULT_NOTEBOOKS = {
+      "⚙️ Statics & Circuits": { mode: "engineering", text: MODE_META.engineering.template },
+      "🩺 Physiology & Pathology": { mode: "premed", text: MODE_META.premed.template },
+      "💻 Data Structures & Big-O": { mode: "cs", text: MODE_META.cs.template },
+      "⚖️ Landmark Cases (IRAC)": { mode: "prelaw", text: MODE_META.prelaw.template },
+      "📈 Corporate Finance": { mode: "business", text: MODE_META.business.template },
+      "🧠 Intro to Psychology": { mode: "psych", text: MODE_META.psych.template },
+      "🏛️ World History": { mode: "humanities", text: MODE_META.humanities.template },
+      "📚 General & Languages": { mode: "general", text: MODE_META.general.template }
+    };
+
+    let notebooks = JSON.parse(localStorage.getItem("studyNotebooksV3") || "null") || DEFAULT_NOTEBOOKS;
     let activeNotebook = Object.keys(notebooks)[0];
 
-    // Check URL Parameters for Shared Notes or Direct Coin Rewards
+    // URL Loader
     (function checkUrl() {
       const params = new URLSearchParams(window.location.search);
       const earn = parseInt(params.get("earn") || "0", 10);
@@ -294,17 +405,27 @@
 
       const title = params.get("subject");
       const notes = params.get("notes");
+      const mode = params.get("mode") || "general";
       if (title && notes) {
-        notebooks[title] = notes;
-        localStorage.setItem("studyNotebooks", JSON.stringify(notebooks));
+        notebooks[title] = { mode, text: notes };
+        localStorage.setItem("studyNotebooksV3", JSON.stringify(notebooks));
         activeNotebook = title;
-        showToast(`Loaded "${title}" notes! 📝`);
+        showToast(`Loaded "${title}"! 📝`);
       }
       if (earn > 0 || notes) window.history.replaceState({}, document.title, window.location.pathname);
     })();
 
     const notebookSelect = document.getElementById("notebookSelect");
     const notesTextarea = document.getElementById("notesTextarea");
+
+    function updateModeUI(mode) {
+      document.querySelectorAll(".mode-card").forEach(c => {
+        c.classList.toggle("active", c.dataset.mode === mode);
+      });
+      const meta = MODE_META[mode] || MODE_META.general;
+      document.getElementById("editorTitle").textContent = meta.title;
+      document.getElementById("editorHint").innerHTML = meta.hint;
+    }
 
     function renderNotebooks() {
       notebookSelect.innerHTML = "";
@@ -315,18 +436,29 @@
         if (name === activeNotebook) opt.selected = true;
         notebookSelect.appendChild(opt);
       });
-      notesTextarea.value = notebooks[activeNotebook] || "";
+      const current = notebooks[activeNotebook];
+      notesTextarea.value = current.text || "";
+      updateModeUI(current.mode || "general");
     }
 
     function saveCurrentNotes() {
-      notebooks[activeNotebook] = notesTextarea.value;
-      localStorage.setItem("studyNotebooks", JSON.stringify(notebooks));
+      notebooks[activeNotebook].text = notesTextarea.value;
+      localStorage.setItem("studyNotebooksV3", JSON.stringify(notebooks));
     }
+
+    document.querySelectorAll(".mode-card").forEach(card => {
+      card.addEventListener("click", () => {
+        const newMode = card.dataset.mode;
+        notebooks[activeNotebook].mode = newMode;
+        saveCurrentNotes();
+        updateModeUI(newMode);
+      });
+    });
 
     notebookSelect.addEventListener("change", () => {
       saveCurrentNotes();
       activeNotebook = notebookSelect.value;
-      notesTextarea.value = notebooks[activeNotebook] || "";
+      renderNotebooks();
     });
 
     notesTextarea.addEventListener("input", saveCurrentNotes);
@@ -336,43 +468,91 @@
       showToast("Notes Saved! 💾");
     });
 
+    document.getElementById("insertTemplateBtn").addEventListener("click", () => {
+      const mode = notebooks[activeNotebook].mode || "general";
+      notesTextarea.value = (notesTextarea.value ? notesTextarea.value + "\n\n" : "") + MODE_META[mode].template;
+      saveCurrentNotes();
+      showToast("Sample Notes Loaded! ✨");
+    });
+
     document.getElementById("newNotebookBtn").addEventListener("click", () => {
-      const name = prompt("Enter subject or notebook name (e.g., World History):");
+      const name = prompt("Enter class or notebook name (e.g., Organic Chemistry or Macroeconomics):");
       if (!name || !name.trim()) return;
       saveCurrentNotes();
+      const currentMode = notebooks[activeNotebook].mode || "general";
       activeNotebook = name.trim();
-      if (!notebooks[activeNotebook]) {
-        notebooks[activeNotebook] = "# " + activeNotebook + "\nTerm 1 - Definition 1\nTerm 2 - Definition 2";
-      }
-      localStorage.setItem("studyNotebooks", JSON.stringify(notebooks));
+      notebooks[activeNotebook] = { mode: currentMode, text: MODE_META[currentMode].template };
+      localStorage.setItem("studyNotebooksV3", JSON.stringify(notebooks));
       renderNotebooks();
     });
 
     document.getElementById("deleteNotebookBtn").addEventListener("click", () => {
-      const keys = Object.keys(notebooks);
-      if (keys.length <= 1) {
-        alert("Keep at least one notebook! You can clear its text and write new notes.");
+      if (Object.keys(notebooks).length <= 1) {
+        alert("Keep at least one notebook!");
         return;
       }
       if (confirm(`Delete "${activeNotebook}"?`)) {
         delete notebooks[activeNotebook];
         activeNotebook = Object.keys(notebooks)[0];
-        localStorage.setItem("studyNotebooks", JSON.stringify(notebooks));
+        localStorage.setItem("studyNotebooksV3", JSON.stringify(notebooks));
         renderNotebooks();
       }
     });
 
     document.getElementById("shareNotebookBtn").addEventListener("click", () => {
       saveCurrentNotes();
-      const url = `${window.location.origin}${window.location.pathname}?subject=${encodeURIComponent(activeNotebook)}&notes=${encodeURIComponent(notesTextarea.value)}`;
-      navigator.clipboard.writeText(url).then(() => showToast("Shareable Notes Link Copied! 🔗"));
+      const nb = notebooks[activeNotebook];
+      const url = `${window.location.origin}${window.location.pathname}?subject=${encodeURIComponent(activeNotebook)}&mode=${encodeURIComponent(nb.mode)}&notes=${encodeURIComponent(nb.text)}`;
+      navigator.clipboard.writeText(url).then(() => showToast("Shareable Link Copied! 🔗"));
     });
 
-    // --- Smart Notes Parser ---
-    function parseNotesToItems(rawText) {
+    // --- 8-Major Adaptive Parser ---
+    function parseNotes(rawText, mode) {
       return rawText.split("\n").map(line => {
         let clean = line.replace(/^[-*•\d.)\s]+/, "").trim();
         if (!clean || clean.startsWith("#")) return null;
+
+        if (clean.includes("|")) {
+          const parts = clean.split("|").map(p => p.trim()).filter(Boolean);
+          if (parts.length >= 3) {
+            if (mode === "premed") {
+              return {
+                badge: "🩺 Clinical Vignette",
+                prompt: `Clinical Clue: "${parts[2]}" — Which condition or structure matches this presentation?`,
+                answer: parts[0],
+                extra: parts[1]
+              };
+            } else if (mode === "cs") {
+              return {
+                badge: "💻 Algorithm & Complexity",
+                prompt: `Use Case: "${parts[2]}" — Which concept applies, and what is its rule/complexity?`,
+                answer: `${parts[0]} (${parts[1]})`
+              };
+            } else if (mode === "prelaw") {
+              return {
+                badge: "⚖️ IRAC Case Rule",
+                prompt: `In ${parts[0]} (${parts[2]}), what is the controlling legal rule / holding?`,
+                answer: parts[1]
+              };
+            } else if (mode === "psych") {
+              return {
+                badge: "🧠 Scenario Identification",
+                prompt: `Scenario: "${parts[2]}" — Which psychological concept does this illustrate?`,
+                answer: parts[0],
+                extra: parts[1]
+              };
+            } else if (mode === "humanities") {
+              return {
+                badge: "🏛️ Historical Significance",
+                prompt: `Context: ${parts[2]} — What was the major historical significance of ${parts[0]}?`,
+                answer: parts[1]
+              };
+            }
+          }
+          if (parts.length === 2) {
+            return { badge: "Concept Check", prompt: parts[0], answer: parts[1] };
+          }
+        }
 
         let sep = null;
         if (clean.includes(" - ")) sep = " - ";
@@ -385,7 +565,19 @@
         const idx = clean.indexOf(sep);
         const prompt = clean.slice(0, idx).trim();
         const answer = clean.slice(idx + sep.length).trim();
-        return (prompt && answer) ? { prompt, answer } : null;
+        if (!prompt || !answer) return null;
+
+        const badgeMap = {
+          engineering: "⚙️ Formula & Units",
+          premed: "🩺 Medical Concept",
+          cs: "💻 CS Concept",
+          prelaw: "⚖️ Legal Rule",
+          business: "📈 Finance & Econ",
+          psych: "🧠 Psych Concept",
+          humanities: "🏛️ Humanities",
+          general: "📚 Recall"
+        };
+        return { badge: badgeMap[mode] || "📚 Recall", prompt, answer };
       }).filter(Boolean);
     }
 
@@ -393,22 +585,25 @@
     let quizItems = [];
     let quizIndex = 0;
     let quizScore = 0;
-    let quizMode = "mc"; // "mc" or "type"
+    let quizType = "mc";
     let answeredCurrent = false;
 
-    function startQuiz(mode) {
+    function startQuiz(type) {
       saveCurrentNotes();
-      const parsed = parseNotesToItems(notesTextarea.value);
+      const mode = notebooks[activeNotebook].mode || "general";
+      const parsed = parseNotes(notesTextarea.value, mode);
       if (parsed.length < 2) {
-        alert("Add at least 2 lines formatted as 'Term - Definition' or 'Question: Answer' in your notes to generate a quiz!");
+        alert("Add at least 2 structured lines in your notes to generate a quiz!");
         return;
       }
 
-      quizMode = mode;
+      quizType = type;
       quizItems = [...parsed].sort(() => Math.random() - 0.5);
       quizIndex = 0;
       quizScore = 0;
 
+      const showCalc = (mode === "engineering" || mode === "business");
+      document.getElementById("quantScratchpad").style.display = showCalc ? "block" : "none";
       document.querySelector('[data-tab="quizTab"]').click();
       renderQuizQuestion();
     }
@@ -416,6 +611,16 @@
     document.getElementById("makeQuizMcBtn").addEventListener("click", () => startQuiz("mc"));
     document.getElementById("makeQuizTypeBtn").addEventListener("click", () => startQuiz("type"));
     document.getElementById("backToNotesBtn").addEventListener("click", () => document.querySelector('[data-tab="notesTab"]').click());
+
+    document.getElementById("calcEvalBtn").addEventListener("click", () => {
+      try {
+        const expr = document.getElementById("calcInput").value.replace(/\^/g, "**").replace(/[^0-9+\-*/().\s]/g, "");
+        const res = Function('"use strict";return (' + expr + ')')();
+        document.getElementById("calcOutput").value = Number.isFinite(res) ? Number(res.toFixed(4)) : "Err";
+      } catch (e) {
+        document.getElementById("calcOutput").value = "Err";
+      }
+    });
 
     function renderQuizQuestion() {
       answeredCurrent = false;
@@ -435,15 +640,15 @@
       document.getElementById("quizScoreText").textContent = `Score: ${quizScore}`;
 
       if (quizIndex >= total) {
-        // Quiz Finished!
         document.getElementById("progressFill").style.width = "100%";
         document.getElementById("quizProgressText").textContent = "Complete!";
+        document.getElementById("questionTypeBadge").textContent = "Session Summary";
         const bonus = quizScore * 2;
         if (bonus > 0) StudyBank.addCoins(bonus);
-        document.getElementById("questionText").textContent = `🎉 Quiz Complete! You got ${quizScore} / ${total} right (+${bonus} Bonus Coins!).`;
+        document.getElementById("questionText").textContent = `🎉 Quiz Complete! You scored ${quizScore} / ${total} (+${bonus} Bonus Coins!).`;
         nextBtn.textContent = "Restart Quiz";
         nextBtn.style.display = "inline-block";
-        nextBtn.onclick = () => startQuiz(quizMode);
+        nextBtn.onclick = () => startQuiz(quizType);
         return;
       }
 
@@ -454,10 +659,10 @@
       document.getElementById("progressFill").style.width = `${(quizIndex / total) * 100}%`;
 
       const current = quizItems[quizIndex];
+      document.getElementById("questionTypeBadge").textContent = current.badge;
       document.getElementById("questionText").textContent = current.prompt;
 
-      if (quizMode === "mc") {
-        // Build up to 4 choices from other notes in the notebook
+      if (quizType === "mc") {
         const distractors = quizItems
           .filter((_, idx) => idx !== quizIndex)
           .map(item => item.answer)
@@ -482,11 +687,11 @@
               quizScore++;
               StudyBank.addCoins(3);
               feedback.className = "feedback-banner good";
-              feedback.textContent = "✅ Correct! +3 Study Coins";
+              feedback.textContent = "✅ Correct! +3 Study Coins" + (current.extra ? ` — ${current.extra}` : "");
             } else {
               btn.classList.add("wrong");
               feedback.className = "feedback-banner bad";
-              feedback.textContent = `❌ Not quite — Correct answer: ${current.answer}`;
+              feedback.textContent = `❌ Correct Answer: ${current.answer}` + (current.extra ? ` (${current.extra})` : "");
             }
             document.getElementById("quizScoreText").textContent = `Score: ${quizScore}`;
             nextBtn.style.display = "inline-block";
@@ -494,7 +699,6 @@
           optionsGrid.appendChild(btn);
         });
       } else {
-        // Type-Answer Mode
         typeBox.style.display = "flex";
         const typedInput = document.getElementById("typedInput");
         typedInput.value = "";
@@ -511,7 +715,7 @@
             quizScore++;
             StudyBank.addCoins(4);
             feedback.className = "feedback-banner good";
-            feedback.textContent = `✅ Spot on! (${current.answer}) +4 Study Coins`;
+            feedback.textContent = `✅ Correct! (${current.answer}) +4 Study Coins`;
           } else {
             feedback.className = "feedback-banner bad";
             feedback.textContent = `❌ Answer: ${current.answer}`;
@@ -525,7 +729,7 @@
       }
     }
 
-    // Tab Navigation
+    // Tabs & Sync
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -536,7 +740,6 @@
       });
     });
 
-    // Sync Code
     function refreshExportCode() {
       const payload = {
         coins: StudyBank.getCoins(),
@@ -561,7 +764,7 @@
         if (Array.isArray(data.unlocked)) localStorage.setItem("unlockedGames", JSON.stringify(data.unlocked));
         if (data.notebooks) {
           notebooks = data.notebooks;
-          localStorage.setItem("studyNotebooks", JSON.stringify(notebooks));
+          localStorage.setItem("studyNotebooksV3", JSON.stringify(notebooks));
           activeNotebook = Object.keys(notebooks)[0];
           renderNotebooks();
         }
