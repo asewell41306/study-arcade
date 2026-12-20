@@ -75,7 +75,7 @@
     </div>
     <div class="overlay" id="menuOverlay">
       <h1 id="menuTitle">Trench Run: Rebel Strike</h1>
-      <p id="menuSubtitle">Drag or use Arrows to pilot your X-Wing. Tap or press Space to fire twin red lasers and light up the trench frequency grid!</p>
+      <p id="menuSubtitle">Drag or use Arrows to pilot your X-Wing. Tap or press Space to fire twin red lasers and blast TIE Fighters to the Rebel fanfare!</p>
       <div class="stats-box" id="statsBox" style="display:none;">
         <div class="stat-row"><span>Targets Destroyed</span><strong id="finalScore">0</strong></div>
         <div class="stat-row"><span>High Score</span><strong id="highScoreText">0</strong></div>
@@ -118,6 +118,7 @@
 
     function startGame() {
       ArcadeFX.initAudio();
+      ArcadeFX.startTheme("starwars");
       score = 0;
       lives = 3 + (ArcadeFX.StudyBridge.getUpgrades().extraHeart ? 1 : 0);
       lasers = []; enemies = []; particles = [];
@@ -190,6 +191,7 @@
 
     function gameOver() {
       state = "OVER";
+      ArcadeFX.stopTheme();
       if (score > highScore) { highScore = score; localStorage.setItem("swHighScore", highScore); }
       const { earned, total } = ArcadeFX.StudyBridge.addCoins(Math.max(1, Math.floor(score / 3)));
       document.getElementById("menuTitle").textContent = "Trench Run Complete!";
