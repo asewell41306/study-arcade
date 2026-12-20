@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Four Elements Bending</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0; background: #0c0a09; color: #f8fafc;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 100dvh; overflow: hidden; touch-action: none;
+    }
+    .game-wrapper {
+      position: relative; width: 95vw; max-width: 480px; aspect-ratio: 3 / 4; max-height: 86dvh;
+      border-radius: 18px; overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.85), 0 0 30px rgba(56, 189, 248, 0.3);
+      border: 2px solid rgba(251, 191, 36, 0.4);
+    }
+    canvas { width: 100%; height: 100%; display: block; background: linear-gradient(180deg, #1c1917, #292524, #44403c); }
+    .hud-top {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      pointer-events: none; z-index: 5;
+    }
+    .pill {
+      background: rgba(28, 25, 23, 0.85); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.15); padding: 6px 12px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px;
+      color: #f8fafc; text-decoration: none;
+    }
+    .hub-link { pointer-events: auto; }
+    .icon-btn {
+      pointer-events: auto; background: rgba(28, 25, 23, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.15); color: #f8fafc;
+      border-radius: 50%; width: 34px; height: 34px; font-size: 15px; cursor: pointer; display: grid; place-items: center;
+    }
+    .element-bar {
+      position: absolute; bottom: 14px; left: 14px; right: 14px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; z-index: 5;
+    }
+    .el-btn {
+      border: 2px solid rgba(255,255,255,0.2); border-radius: 14px; padding: 12px 4px;
+      font-size: 13px; font-weight: 800; color: white; cursor: pointer; text-align: center;
+    }
+    .el-btn:active { transform: scale(0.94); }
+    .overlay {
+      position: absolute; inset: 0; background: rgba(12, 10, 9, 0.86); backdrop-filter: blur(6px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px; transition: opacity 0.25s ease; z-index: 6;
+    }
+    .hidden { opacity: 0; pointer-events: none; }
+    h1 {
+      margin: 0 0 8px; font-size: 26px;
+      background: linear-gradient(90deg, #38bdf8, #34d399, #f97316, #facc15);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    p { margin: 0 0 20px; color: #d6d3d1; font-size: 14px; line-height: 1.5; max-width: 310px; }
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .play-btn {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb); color: white; border: none;
+      padding: 12px 28px; font-size: 15px; font-weight: 700; border-radius: 999px; cursor: pointer;
+    }
+    .secondary-btn {
+      background: rgba(41, 37, 36, 0.85); color: #e7e5e4; border: 1px solid rgba(168, 162, 158, 0.3);
+      padding: 12px 22px; font-size: 15px; font-weight: 600; border-radius: 999px; text-decoration: none;
+    }
+    .stats-box {
+      background: rgba(41, 37, 36, 0.8); border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px; padding: 14px 22px; margin-bottom: 20px; width: 100%; max-width: 280px;
+    }
+    .stat-row { display: flex; justify-content: space-between; margin: 6px 0; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="game-wrapper">
+    <canvas id="gameCanvas" width="600" height="800"></canvas>
+    <div class="hud-top">
+      <a href="../../index.html" class="pill hub-link">← Hub</a>
+      <div class="pill"><span id="scoreDisplay">☯️ 0</span></div>
+      <div class="pill" id="livesDisplay">💠💠💠</div>
+      <button class="icon-btn" id="muteBtn">🔊</button>
+    </div>
+
+    <div class="element-bar">
+      <button class="el-btn" style="background:#0284c7;" data-el="water">💧 Water<br><small>(1 / A)</small></button>
+      <button class="el-btn" style="background:#15803d;" data-el="earth">🪨 Earth<br><small>(2 / S)</small></button>
+      <button class="el-btn" style="background:#dc2626;" data-el="fire">🔥 Fire<br><small>(3 / D)</small></button>
+      <button class="el-btn" style="background:#d97706;" data-el="air">🌪️ Air<br><small>(4 / F)</small></button>
+    </div>
+
+    <div class="overlay" id="menuOverlay">
+      <h1 id="menuTitle">Four Elements Bending</h1>
+      <p id="menuSubtitle">Tap the matching Element Button (or keys 1-4 / A-S-D-F) to counter incoming elemental attacks before they reach the Avatar!</p>
+      <div class="stats-box" id="statsBox" style="display:none;">
+        <div class="stat-row"><span>Attacks Countered</span><strong id="finalScore">0</strong></div>
+        <div class="stat-row"><span>High Score</span><strong id="highScoreText">0</strong></div>
+        <div class="stat-row" style="color:#facc15;"><span>Study Coins Banked</span><strong id="coinsText">0 🪙</strong></div>
+      </div>
+      <div class="btn-group">
+        <button class="play-btn" id="startBtn">Enter Avatar State</button>
+        <a href="../../index.html" class="secondary-btn" id="hubReturnBtn" style="display:none;">Back to Hub</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const menuOverlay = document.getElementById("menuOverlay");
+    const startBtn = document.getElementById("startBtn");
+    const muteBtn = document.getElementById("muteBtn");
+
+    const StudyBridge = {
+      getCoins: () => parseInt(localStorage.getItem("studyCoins") || "0", 10),
+      addCoins: (amt) => { const t = StudyBridge.getCoins() + amt; localStorage.setItem("studyCoins", t); return t; }
+    };
+
+    let audioCtx = null, isMuted = false;
+    function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume(); }
+    muteBtn.addEventListener("click", () => { initAudio(); isMuted = !isMuted; muteBtn.textContent = isMuted ? "🔇" : "🔊"; });
+    function playSound(freq, type = "sine") {
+      if (isMuted) return; initAudio();
+      const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type; osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.frequency.setValueAtTime(freq, now); osc.frequency.exponentialRampToValueAtTime(freq * 1.4, now + 0.14);
+      gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.start(now); osc.stop(now + 0.14);
+    }
+
+    const ELEMENTS = {
+      water: { col: "#38bdf8", label: "💧", freq: 520 },
+      earth: { col: "#4ade80", label: "🪨", freq: 240 },
+      fire:  { col: "#f87171", label: "🔥", freq: 660 },
+      air:   { col: "#facc15", label: "🌪️", freq: 780 }
+    };
+    const EL_KEYS = ["water", "earth", "fire", "air"];
+
+    let state = "MENU", score = 0, lives = 3, frame = 0, ringColor = "#38bdf8", ringTimer = 0;
+    let highScore = parseInt(localStorage.getItem("avatarHighScore") || "0", 10);
+    let orbs = [], particles = [];
+
+    function startGame() {
+      initAudio(); score = 0; lives = 3; orbs = []; particles = [];
+      state = "PLAYING"; menuOverlay.classList.add("hidden"); updateHUD();
+    }
+    startBtn.addEventListener("click", startGame);
+    function updateHUD() {
+      document.getElementById("scoreDisplay").textContent = `☯️ ${score}`;
+      document.getElementById("livesDisplay").textContent = "💠".repeat(Math.max(0, lives));
+    }
+
+    function bendElement(el) {
+      if (state !== "PLAYING") return;
+      ringColor = ELEMENTS[el].col; ringTimer = 14;
+      playSound(ELEMENTS[el].freq, "triangle");
+      // Target lowest orb matching element
+      let targetIdx = -1, maxY = -1;
+      orbs.forEach((o, idx) => { if (o.el === el && o.y > maxY) { maxY = o.y; targetIdx = idx; } });
+      if (targetIdx !== -1) {
+        const o = orbs[targetIdx];
+        for (let i = 0; i < 16; i++) particles.push({ x: o.x, y: o.y, vx: (Math.random() - 0.5) * 8, vy: (Math.random() - 0.5) * 8, life: 22, col: ELEMENTS[el].col });
+        orbs.splice(targetIdx, 1);
+        score++; updateHUD();
+      }
+    }
+
+    document.querySelectorAll(".el-btn").forEach(b => b.addEventListener("click", () => bendElement(b.dataset.el)));
+    window.addEventListener("keydown", e => {
+      if (e.key === "1" || e.key.toLowerCase() === "a") bendElement("water");
+      if (e.key === "2" || e.key.toLowerCase() === "s") bendElement("earth");
+      if (e.key === "3" || e.key.toLowerCase() === "d") bendElement("fire");
+      if (e.key === "4" || e.key.toLowerCase() === "f") bendElement("air");
+      if (e.code === "Space" && state !== "PLAYING") startGame();
+    });
+
+    function gameOver() {
+      state = "OVER";
+      if (score > highScore) { highScore = score; localStorage.setItem("avatarHighScore", highScore); }
+      const coins = Math.max(1, Math.floor(score / 3));
+      const total = StudyBridge.addCoins(coins);
+      document.getElementById("menuTitle").textContent = "Balance Restored!";
+      document.getElementById("menuSubtitle").textContent = `You earned +${coins} Study Coins for your arcade bank!`;
+      document.getElementById("finalScore").textContent = score;
+      document.getElementById("highScoreText").textContent = highScore;
+      document.getElementById("coinsText").textContent = `${total} 🪙`;
+      document.getElementById("statsBox").style.display = "block";
+      startBtn.textContent = "Bend Again";
+      document.getElementById("hubReturnBtn").style.display = "inline-block";
+      menuOverlay.classList.remove("hidden");
+    }
+
+    function update() {
+      frame++; if (ringTimer > 0) ringTimer--;
+      ctx.clearRect(0, 0, 600, 800);
+
+      // Avatar Meditation Circle at Bottom
+      ctx.save(); ctx.translate(300, 630);
+      if (ringTimer > 0) {
+        ctx.strokeStyle = ringColor; ctx.lineWidth = 8; ctx.shadowColor = ringColor; ctx.shadowBlur = 20;
+        ctx.beginPath(); ctx.arc(0, 0, 68 + (14 - ringTimer) * 3, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillStyle = "#f59e0b"; ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.fill();
+      // Glowing Avatar Arrow
+      ctx.fillStyle = "#e0f2fe"; ctx.shadowColor = "#38bdf8"; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.moveTo(-8, -28); ctx.lineTo(8, -28); ctx.lineTo(8, -4); ctx.lineTo(15, -4); ctx.lineTo(0, 12); ctx.lineTo(-15, -4); ctx.lineTo(-8, -4); ctx.fill();
+      ctx.restore();
+
+      if (state === "PLAYING") {
+        const spawnRate = Math.max(28, 65 - Math.floor(score * 0.8));
+        if (frame % spawnRate === 0) {
+          const el = EL_KEYS[Math.floor(Math.random() * 4)];
+          orbs.push({ x: 110 + Math.random() * 380, y: -30, el, spd: 2.6 + Math.min(score * 0.06, 4.2) });
+        }
+
+        for (let i = orbs.length - 1; i >= 0; i--) {
+          const o = orbs[i]; o.y += o.spd;
+          const info = ELEMENTS[o.el];
+          ctx.save(); ctx.shadowColor = info.col; ctx.shadowBlur = 16; ctx.fillStyle = info.col;
+          ctx.beginPath(); ctx.arc(o.x, o.y, 26, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0; ctx.font = "26px Segoe UI"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(info.label, o.x, o.y + 2); ctx.restore();
+
+          if (o.y > 590) {
+            lives--; playSound(130, "sawtooth");
+            orbs.splice(i, 1); updateHUD();
+            if (lives <= 0) { gameOver(); continue; }
+          }
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i]; p.x += p.vx; p.y += p.vy; p.life--;
+        ctx.fillStyle = p.col; ctx.globalAlpha = p.life / 22;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+      requestAnimationFrame(update);
+    }
+    update();
+  </script>
+</body>
+</html>
