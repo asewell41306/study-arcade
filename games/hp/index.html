@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Hogwarts: Snitch &amp; Spells</title>
+  <title>Hogwarts: Quidditch Seeker Chase</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     body {
@@ -25,14 +25,14 @@
       pointer-events: none; z-index: 5;
     }
     .pill {
-      background: rgba(25, 12, 35, 0.8); backdrop-filter: blur(8px);
+      background: rgba(25, 12, 35, 0.82); backdrop-filter: blur(8px);
       border: 1px solid rgba(251, 191, 36, 0.3); padding: 6px 12px; border-radius: 999px;
       font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px;
       color: #fef3c7; text-decoration: none;
     }
     .hub-link { pointer-events: auto; }
     .icon-btn {
-      pointer-events: auto; background: rgba(25, 12, 35, 0.8);
+      pointer-events: auto; background: rgba(25, 12, 35, 0.82);
       border: 1px solid rgba(251, 191, 36, 0.3); color: #fef3c7;
       border-radius: 50%; width: 34px; height: 34px; font-size: 15px; cursor: pointer; display: grid; place-items: center;
     }
@@ -74,8 +74,8 @@
       <button class="icon-btn" id="muteBtn">🔊</button>
     </div>
     <div class="overlay" id="menuOverlay">
-      <h1 id="menuTitle">Hogwarts: Snitch &amp; Spells</h1>
-      <p id="menuSubtitle">Fly your broomstick (Drag or Arrows), catch Golden Snitches &amp; Chocolate Frogs, and cast Stupefy (Tap/Space) at Bludgers!</p>
+      <h1 id="menuTitle">Quidditch Seeker Chase</h1>
+      <p id="menuSubtitle">Hold Screen (or Space / Up) to climb on your broomstick and release to dive! Thread through Golden Goal Hoops (+3), dodge Bludgers, and catch the Golden Snitch (+10)!</p>
       <div class="stats-box" id="statsBox" style="display:none;">
         <div class="stat-row"><span>House Points</span><strong id="finalScore">0</strong></div>
         <div class="stat-row"><span>High Score</span><strong id="highScoreText">0</strong></div>
@@ -97,69 +97,64 @@
     const muteBtn = document.getElementById("muteBtn");
 
     muteBtn.addEventListener("click", () => {
+      muteBtn.blur();
       const muted = ArcadeFX.toggleMute();
       muteBtn.textContent = muted ? "🔇" : "🔊";
     });
 
-    function playSound(type) {
-      if (type === "spell") {
-        ArcadeFX.playTone({ type: "triangle", startFreq: 720, endFreq: 240, duration: 0.16, volume: 0.16 });
-      } else if (type === "snitch") {
-        ArcadeFX.playTone({ type: "sine", steps: [[660, 0], [990, 0.08], [1320, 0.16]], duration: 0.3, volume: 0.2 });
-      } else {
-        ArcadeFX.playTone({ type: "sawtooth", startFreq: 160, endFreq: 60, duration: 0.28, volume: 0.2 });
-      }
-    }
-
-    let state = "MENU", score = 0, lives = 3, frame = 0;
+    let state = "MENU", score = 0, lives = 3, frame = 0, climbing = false;
     let highScore = parseInt(localStorage.getItem("hpHighScore") || "0", 10);
-    const wizard = { x: 300, y: 690, targetX: 300 };
-    const keys = {};
-    let spells = [], skyItems = [];
+    const seeker = { x: 130, y: 400, vy: 0, invuln: 0 };
+    let obstacles = [], particles = [];
 
     function startGame() {
+      startBtn.blur();
       ArcadeFX.initAudio();
       ArcadeFX.startTheme("hogwarts");
       score = 0;
       lives = 3 + (ArcadeFX.StudyBridge.getUpgrades().extraHeart ? 1 : 0);
-      spells = []; skyItems = []; wizard.x = 300; wizard.targetX = 300;
-      state = "PLAYING"; menuOverlay.classList.add("hidden"); updateHUD();
+      obstacles = []; particles = [];
+      seeker.y = 400; seeker.vy = 0; seeker.invuln = 0;
+      state = "PLAYING";
+      menuOverlay.classList.add("hidden");
+      updateHUD();
     }
     startBtn.addEventListener("click", startGame);
+
     function updateHUD() {
       document.getElementById("scoreDisplay").textContent = `⚡ ${score}`;
       document.getElementById("livesDisplay").textContent = "🦉".repeat(Math.max(0, lives));
     }
-    function castSpell() {
-      const maxSpells = ArcadeFX.StudyBridge.getUpgrades().rapidFire ? 6 : 3;
-      if (state === "PLAYING" && spells.length < maxSpells) {
-        spells.push({ x: wizard.x, y: wizard.y - 40 });
-        playSound("spell");
-      }
-    }
 
     window.addEventListener("keydown", e => {
-      keys[e.code] = true;
-      if (e.code === "Space") { state === "PLAYING" ? castSpell() : startGame(); }
+      if (e.code === "Space" || e.code === "ArrowUp") {
+        e.preventDefault();
+        if (state === "PLAYING") climbing = true;
+      }
     });
-    window.addEventListener("keyup", e => keys[e.code] = false);
-    let moved = false;
-    function setTouch(cx) { const r = canvas.getBoundingClientRect(); wizard.targetX = Math.max(55, Math.min(545, (cx - r.left) * (600 / r.width))); }
-    canvas.addEventListener("touchstart", e => { e.preventDefault(); ArcadeFX.initAudio(); moved = false; if (state === "PLAYING") setTouch(e.touches[0].clientX); }, { passive: false });
-    canvas.addEventListener("touchmove", e => { e.preventDefault(); moved = true; if (state === "PLAYING") setTouch(e.touches[0].clientX); }, { passive: false });
-    canvas.addEventListener("touchend", e => { e.preventDefault(); if (state === "PLAYING" && !moved) castSpell(); }, { passive: false });
+    window.addEventListener("keyup", e => { if (e.code === "Space" || e.code === "ArrowUp") climbing = false; });
+    canvas.addEventListener("mousedown", () => { ArcadeFX.initAudio(); climbing = true; });
+    window.addEventListener("mouseup", () => climbing = false);
+    canvas.addEventListener("touchstart", e => { e.preventDefault(); ArcadeFX.initAudio(); climbing = true; }, { passive: false });
+    canvas.addEventListener("touchend", e => { e.preventDefault(); climbing = false; }, { passive: false });
 
-    function drawWizard(x, y) {
-      ctx.save(); ctx.translate(x, y);
-      ctx.fillStyle = "#78350f"; ctx.fillRect(-4, -36, 8, 72);
-      ctx.fillStyle = "#d97706"; ctx.beginPath(); ctx.moveTo(-12, 36); ctx.lineTo(12, 36); ctx.lineTo(16, 56); ctx.lineTo(-16, 56); ctx.fill();
-      ctx.fillStyle = "#7f1d1d"; ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#facc15"; ctx.fillRect(-16, -6, 32, 6);
+    function drawSeeker() {
+      if (seeker.invuln > 0 && Math.floor(frame / 4) % 2 === 0) return;
+      const pitch = Math.max(-0.45, Math.min(0.45, seeker.vy * 0.04));
+      ctx.save(); ctx.translate(seeker.x, seeker.y); ctx.rotate(pitch);
+      // Horizontal Broomstick
+      ctx.fillStyle = "#78350f"; ctx.fillRect(-42, 6, 76, 7);
+      ctx.fillStyle = "#d97706";
+      ctx.beginPath(); ctx.moveTo(-42, 4); ctx.lineTo(-64, -4); ctx.lineTo(-64, 20); ctx.lineTo(-42, 14); ctx.fill();
+      // Gryffindor Cloak & Scarf
+      ctx.fillStyle = "#991b1b"; ctx.beginPath(); ctx.arc(4, -6, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#facc15"; ctx.fillRect(-16, -2, 24, 6);
       ctx.restore();
     }
 
     function gameOver() {
       state = "OVER";
+      climbing = false;
       ArcadeFX.stopTheme();
       if (score > highScore) { highScore = score; localStorage.setItem("hpHighScore", highScore); }
       const { earned, total } = ArcadeFX.StudyBridge.addCoins(Math.max(1, Math.floor(score / 3)));
@@ -175,70 +170,88 @@
     }
 
     function update() {
-      frame++; ctx.clearRect(0, 0, 600, 800);
+      frame++;
+      if (seeker.invuln > 0) seeker.invuln--;
+      ctx.clearRect(0, 0, 600, 800);
+
+      // Hogwarts Castle Towers scrolling along bottom
+      ctx.fillStyle = "#0f0718";
+      ctx.fillRect(0, 720, 600, 80);
+
       if (state === "PLAYING") {
-        if (keys["ArrowLeft"]) wizard.targetX = Math.max(55, wizard.targetX - 9);
-        if (keys["ArrowRight"]) wizard.targetX = Math.min(545, wizard.targetX + 9);
-        wizard.x += (wizard.targetX - wizard.x) * 0.24;
+        const spd = 5.5 + Math.min(score * 0.06, 4.5);
+        seeker.vy += climbing ? -0.82 : 0.46;
+        seeker.vy = Math.max(-9.5, Math.min(9.5, seeker.vy));
+        seeker.y = Math.max(60, Math.min(690, seeker.y + seeker.vy));
 
-        if (frame % 32 === 0) {
+        if (frame % 52 === 0) {
           const r = Math.random();
-          skyItems.push({
-            x: 55 + Math.random() * 490, y: -30,
-            type: r < 0.35 ? "bludger" : r < 0.5 ? "snitch" : "frog",
-            spd: 3.6 + Math.min(score * 0.07, 4.8)
-          });
-        }
-
-        for (let i = spells.length - 1; i >= 0; i--) {
-          const s = spells[i]; s.y -= 14;
-          ctx.save(); ctx.shadowColor = "#ef4444"; ctx.shadowBlur = 16; ctx.fillStyle = "#fca5a5";
-          ctx.beginPath(); ctx.arc(s.x, s.y, 9, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-          if (s.y < -20) spells.splice(i, 1);
-        }
-
-        for (let i = skyItems.length - 1; i >= 0; i--) {
-          const it = skyItems[i]; it.y += it.spd;
-          ctx.save(); ctx.translate(it.x, it.y);
-          if (it.type === "bludger") {
-            ctx.fillStyle = "#1e293b"; ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2; ctx.stroke();
-          } else if (it.type === "snitch") {
-            const wing = Math.sin(frame * 0.4) * 8;
-            ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-28, -8 + wing); ctx.moveTo(10, 0); ctx.lineTo(28, -8 + wing); ctx.stroke();
-            ctx.fillStyle = "#facc15"; ctx.shadowColor = "#fef08a"; ctx.shadowBlur = 14;
-            ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+          if (r < 0.42) {
+            // Golden Quidditch Hoop to fly through!
+            obstacles.push({ x: 650, y: 150 + Math.random() * 440, type: "hoop", scored: false });
+          } else if (r < 0.82) {
+            // Iron Bludger
+            obstacles.push({ x: 650, y: 90 + Math.random() * 580, type: "bludger" });
           } else {
-            ctx.fillStyle = "#78350f"; ctx.beginPath(); ctx.ellipse(0, 0, 16, 12, 0, 0, Math.PI * 2); ctx.fill();
+            // Zipping Golden Snitch
+            obstacles.push({ x: 650, y: 160 + Math.random() * 420, type: "snitch", phase: Math.random() * 6 });
           }
-          ctx.restore();
-
-          let hit = false;
-          if (it.type === "bludger") {
-            for (let j = spells.length - 1; j >= 0; j--) {
-              if (Math.hypot(it.x - spells[j].x, it.y - spells[j].y) < 30) {
-                score += 2; playSound("boom"); spells.splice(j, 1); skyItems.splice(i, 1); hit = true; updateHUD(); break;
-              }
-            }
-          }
-          if (hit) continue;
-
-          if (Math.abs(it.x - wizard.x) < 40 && Math.abs(it.y - wizard.y) < 42) {
-            if (it.type === "bludger") {
-              lives--; playSound("boom"); updateHUD();
-              if (lives <= 0) { skyItems.splice(i, 1); gameOver(); continue; }
-            } else {
-              score += it.type === "snitch" ? 5 : 1;
-              playSound("snitch"); updateHUD();
-            }
-            skyItems.splice(i, 1);
-          } else if (it.y > 830) skyItems.splice(i, 1);
         }
-        drawWizard(wizard.x, wizard.y);
+
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          const ob = obstacles[i];
+          ob.x -= spd;
+
+          if (ob.type === "hoop") {
+            ctx.save(); ctx.translate(ob.x, ob.y);
+            ctx.strokeStyle = ob.scored ? "#34d399" : "#facc15";
+            ctx.lineWidth = 7;
+            ctx.beginPath(); ctx.ellipse(0, 0, 18, 56, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = "#78350f"; ctx.fillRect(-3, 56, 6, 300);
+            ctx.restore();
+
+            if (!ob.scored && Math.abs(ob.x - seeker.x) < 22 && Math.abs(ob.y - seeker.y) < 48) {
+              ob.scored = true;
+              score += 3;
+              ArcadeFX.playTone({ type: "sine", steps: [[587.33, 0], [880, 0.08]], duration: 0.2, volume: 0.2 });
+              updateHUD();
+            }
+          } else if (ob.type === "bludger") {
+            ctx.save(); ctx.translate(ob.x, ob.y);
+            ctx.fillStyle = "#1e293b"; ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.restore();
+
+            if (seeker.invuln === 0 && Math.hypot(ob.x - seeker.x, ob.y - seeker.y) < 34) {
+              lives--; seeker.invuln = 55;
+              ArcadeFX.playTone({ type: "sawtooth", startFreq: 160, endFreq: 60, duration: 0.26, volume: 0.22 });
+              obstacles.splice(i, 1); updateHUD();
+              if (lives <= 0) { gameOver(); continue; }
+            }
+          } else {
+            const sy = ob.y + Math.sin(frame * 0.14 + ob.phase) * 45;
+            ctx.save(); ctx.translate(ob.x, sy);
+            const wing = Math.sin(frame * 0.45) * 9;
+            ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-24, -10 + wing); ctx.moveTo(8, 0); ctx.lineTo(24, -10 + wing); ctx.stroke();
+            ctx.fillStyle = "#facc15"; ctx.shadowColor = "#fef08a"; ctx.shadowBlur = 16;
+            ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+
+            if (Math.hypot(ob.x - seeker.x, sy - seeker.y) < 36) {
+              score += 10;
+              ArcadeFX.playTone({ type: "sine", steps: [[660, 0], [990, 0.07], [1320, 0.14]], duration: 0.3, volume: 0.24 });
+              obstacles.splice(i, 1); updateHUD();
+            }
+          }
+
+          if (ob.x < -70) obstacles.splice(i, 1);
+        }
       } else {
-        drawWizard(300, 680 + Math.sin(frame * 0.05) * 8);
+        seeker.y = 400 + Math.sin(frame * 0.05) * 14;
       }
+
+      drawSeeker();
       requestAnimationFrame(update);
     }
     update();
