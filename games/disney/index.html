@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Disney: Magic Kingdom Wishes</title>
+  <title>Disney: Magic Kingdom Fireworks</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     body {
@@ -18,21 +18,21 @@
       box-shadow: 0 24px 60px rgba(0,0,0,0.85), 0 0 36px rgba(96, 165, 250, 0.35);
       border: 2px solid rgba(250, 204, 21, 0.45);
     }
-    canvas { width: 100%; height: 100%; display: block; background: linear-gradient(180deg, #040717 0%, #101e4a 55%, #1e1b4b 100%); }
+    canvas { width: 100%; height: 100%; display: block; cursor: crosshair; background: linear-gradient(180deg, #040717 0%, #101e4a 55%, #1e1b4b 100%); }
     .hud-top {
       position: absolute; top: 12px; left: 12px; right: 12px;
       display: flex; justify-content: space-between; align-items: center; gap: 6px;
       pointer-events: none; z-index: 5;
     }
     .pill {
-      background: rgba(10, 18, 42, 0.8); backdrop-filter: blur(10px);
+      background: rgba(10, 18, 42, 0.82); backdrop-filter: blur(10px);
       border: 1px solid rgba(250, 204, 21, 0.3); padding: 6px 12px; border-radius: 999px;
       font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px;
       color: #fef3c7; text-decoration: none;
     }
     .hub-link { pointer-events: auto; }
     .icon-btn {
-      pointer-events: auto; background: rgba(10, 18, 42, 0.8);
+      pointer-events: auto; background: rgba(10, 18, 42, 0.82);
       border: 1px solid rgba(250, 204, 21, 0.3); color: #fef3c7;
       border-radius: 50%; width: 34px; height: 34px; font-size: 15px; cursor: pointer; display: grid; place-items: center;
     }
@@ -52,7 +52,6 @@
     .play-btn {
       background: linear-gradient(135deg, #2563eb, #7c3aed); color: white; border: 1px solid rgba(250, 204, 21, 0.5);
       padding: 12px 28px; font-size: 15px; font-weight: 700; border-radius: 999px; cursor: pointer;
-      box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
     }
     .secondary-btn {
       background: rgba(30, 41, 59, 0.85); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.3);
@@ -70,24 +69,26 @@
     <canvas id="gameCanvas" width="600" height="800"></canvas>
     <div class="hud-top">
       <a href="../../index.html" class="pill hub-link">← Hub</a>
-      <div class="pill"><span id="scoreDisplay">✨ 0</span></div>
-      <div class="pill" id="livesDisplay">👑👑👑</div>
+      <div class="pill"><span id="scoreDisplay">🎆 0</span></div>
+      <div class="pill" id="livesDisplay">🏰🏰🏰</div>
       <button class="icon-btn" id="muteBtn">🔊</button>
     </div>
     <div class="overlay" id="menuOverlay">
-      <h1 id="menuTitle">Magic Kingdom Wishes</h1>
-      <p id="menuSubtitle">Glide over the Enchanted Castle (Drag or Arrows), catch Wishing Stars &amp; Mickey Ear Hats, and shoot Starlight Fireworks (Tap/Space) at Shadow Thorns!</p>
+      <h1 id="menuTitle">Magic Kingdom Fireworks</h1>
+      <p id="menuSubtitle">Tap or Click anywhere in the sky (or press Space) to launch Fireworks that explode in glowing shockwaves! Chain-blast Shadow Thorns and Wishing Stars before they reach the Castle.</p>
       <div class="stats-box" id="statsBox" style="display:none;">
-        <div class="stat-row"><span>Magic Points</span><strong id="finalScore">0</strong></div>
+        <div class="stat-row"><span>Firework Score</span><strong id="finalScore">0</strong></div>
         <div class="stat-row"><span>High Score</span><strong id="highScoreText">0</strong></div>
         <div class="stat-row" style="color:#facc15;"><span>Study Coins Banked</span><strong id="coinsText">0 🪙</strong></div>
       </div>
       <div class="btn-group">
-        <button class="play-btn" id="startBtn">Make a Wish</button>
+        <button class="play-btn" id="startBtn">Light the Sky</button>
         <a href="../../index.html" class="secondary-btn" id="hubReturnBtn" style="display:none;">Back to Hub</a>
       </div>
     </div>
   </div>
+
+  <script src="../../shared/audio-fx.js"></script>
   <script>
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
@@ -95,235 +96,226 @@
     const startBtn = document.getElementById("startBtn");
     const muteBtn = document.getElementById("muteBtn");
 
-    const StudyBridge = {
-      getCoins: () => parseInt(localStorage.getItem("studyCoins") || "0", 10),
-      getUpgrades: () => JSON.parse(localStorage.getItem("arcadeUpgrades") || "{}"),
-      addCoins: (amt) => {
-        const mult = StudyBridge.getUpgrades().doubleCoins ? 2 : 1;
-        const earned = amt * mult;
-        const total = StudyBridge.getCoins() + earned;
-        localStorage.setItem("studyCoins", total);
-        return { earned, total };
-      }
-    };
+    muteBtn.addEventListener("click", () => {
+      muteBtn.blur();
+      const muted = ArcadeFX.toggleMute();
+      muteBtn.textContent = muted ? "🔇" : "🔊";
+    });
 
-    // Web Audio + Sound-Reactive Visualizer
-    let audioCtx = null, analyser = null, freqData = null, isMuted = false;
-    function initAudio() {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 64;
-        freqData = new Uint8Array(analyser.frequencyBinCount);
-        analyser.connect(audioCtx.destination);
-      }
-      if (audioCtx.state === "suspended") audioCtx.resume();
-    }
-    muteBtn.addEventListener("click", () => { initAudio(); isMuted = !isMuted; muteBtn.textContent = isMuted ? "🔇" : "🔊"; });
-    function playSound(type) {
-      if (isMuted) return; initAudio();
-      const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-      osc.connect(gain); gain.connect(analyser);
-      if (type === "spark") {
-        osc.type = "triangle"; osc.frequency.setValueAtTime(760, now); osc.frequency.exponentialRampToValueAtTime(1320, now + 0.14);
-        gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-        osc.start(now); osc.stop(now + 0.14);
-      } else if (type === "wish") {
-        osc.type = "sine"; osc.frequency.setValueAtTime(659.25, now); osc.frequency.setValueAtTime(987.77, now + 0.07); osc.frequency.setValueAtTime(1318.5, now + 0.14);
-        gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-        osc.start(now); osc.stop(now + 0.3);
-      } else {
-        osc.type = "sawtooth"; osc.frequency.setValueAtTime(170, now); osc.frequency.linearRampToValueAtTime(65, now + 0.26);
-        gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-        osc.start(now); osc.stop(now + 0.26);
-      }
-    }
-
-    let state = "MENU", score = 0, lives = 3, frame = 0, audioEnergy = 0;
+    const FW_COLORS = ["#facc15", "#38bdf8", "#f472b6", "#a78bfa", "#34d399"];
+    let state = "MENU", score = 0, lives = 3, frame = 0;
     let highScore = parseInt(localStorage.getItem("disneyHighScore") || "0", 10);
-    const wand = { x: 300, y: 695, targetX: 300 };
-    const keys = {};
-    let sparks = [], skyObjects = [], particles = [];
-    const stars = Array.from({ length: 65 }, () => ({ x: Math.random() * 600, y: Math.random() * 650, r: 0.6 + Math.random() * 1.8, p: Math.random() * 6 }));
+    let rockets = [], shockwaves = [], targets = [], particles = [], popups = [];
+    const stars = Array.from({ length: 65 }, () => ({ x: Math.random() * 600, y: Math.random() * 620, r: 0.7 + Math.random() * 1.8, p: Math.random() * 6 }));
 
     function startGame() {
-      initAudio(); score = 0;
-      lives = 3 + (StudyBridge.getUpgrades().extraHeart ? 1 : 0);
-      sparks = []; skyObjects = []; particles = []; wand.x = 300; wand.targetX = 300;
-      state = "PLAYING"; menuOverlay.classList.add("hidden"); updateHUD();
+      startBtn.blur(); // Prevents Spacebar from re-clicking this button!
+      ArcadeFX.initAudio();
+      ArcadeFX.startTheme("hogwarts"); // Magical celesta waltz over the castle!
+      score = 0;
+      lives = 3 + (ArcadeFX.StudyBridge.getUpgrades().extraHeart ? 1 : 0);
+      rockets = []; shockwaves = []; targets = []; particles = []; popups = [];
+      state = "PLAYING";
+      menuOverlay.classList.add("hidden");
+      updateHUD();
     }
     startBtn.addEventListener("click", startGame);
+
     function updateHUD() {
-      document.getElementById("scoreDisplay").textContent = `✨ ${score}`;
-      document.getElementById("livesDisplay").textContent = "👑".repeat(Math.max(0, lives));
+      document.getElementById("scoreDisplay").textContent = `🎆 ${score}`;
+      document.getElementById("livesDisplay").textContent = "🏰".repeat(Math.max(0, lives));
     }
-    function shootSpark() {
-      const maxSparks = StudyBridge.getUpgrades().rapidFire ? 6 : 3;
-      if (state === "PLAYING" && sparks.length < maxSparks) {
-        sparks.push({ x: wand.x, y: wand.y - 38 });
-        playSound("spark");
+
+    function launchFirework(tx, ty) {
+      if (state !== "PLAYING") return;
+      const maxRockets = ArcadeFX.StudyBridge.getUpgrades().rapidFire ? 8 : 5;
+      if (rockets.length >= maxRockets) return;
+
+      const startX = 300 + (Math.random() - 0.5) * 140;
+      const startY = 670;
+      const ang = Math.atan2(ty - startY, tx - startX);
+      const col = FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)];
+      rockets.push({ x: startX, y: startY, tx, ty, vx: Math.cos(ang) * 16, vy: Math.sin(ang) * 16, col });
+      ArcadeFX.playTone({ type: "triangle", startFreq: 420, endFreq: 980, duration: 0.16, volume: 0.14 });
+    }
+
+    function detonate(x, y, col) {
+      shockwaves.push({ x, y, r: 10, maxR: 88, col, life: 22, hits: 0 });
+      ArcadeFX.playTone({ type: "sine", steps: [[659.25, 0], [987.77, 0.06], [1318.5, 0.12]], duration: 0.28, volume: 0.2 });
+      for (let i = 0; i < 24; i++) {
+        const a = (Math.PI * 2 * i) / 24;
+        const s = 2 + Math.random() * 6;
+        particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 28, col });
       }
     }
 
-    window.addEventListener("keydown", e => {
-      keys[e.code] = true;
-      if (e.code === "Space") { state === "PLAYING" ? shootSpark() : startGame(); }
+    // Click or Tap anywhere in the sky to launch a firework to that exact spot!
+    canvas.addEventListener("mousedown", e => {
+      if (state !== "PLAYING") return;
+      ArcadeFX.initAudio();
+      const r = canvas.getBoundingClientRect();
+      launchFirework((e.clientX - r.left) * (600 / r.width), Math.min(620, (e.clientY - r.top) * (800 / r.height)));
     });
-    window.addEventListener("keyup", e => keys[e.code] = false);
-    let moved = false;
-    function setTouch(cx) { const r = canvas.getBoundingClientRect(); wand.targetX = Math.max(55, Math.min(545, (cx - r.left) * (600 / r.width))); }
-    canvas.addEventListener("touchstart", e => { e.preventDefault(); initAudio(); moved = false; if (state === "PLAYING") setTouch(e.touches[0].clientX); }, { passive: false });
-    canvas.addEventListener("touchmove", e => { e.preventDefault(); moved = true; if (state === "PLAYING") setTouch(e.touches[0].clientX); }, { passive: false });
-    canvas.addEventListener("touchend", e => { e.preventDefault(); if (state === "PLAYING" && !moved) shootSpark(); }, { passive: false });
+    canvas.addEventListener("touchstart", e => {
+      e.preventDefault();
+      if (state !== "PLAYING" || e.touches.length === 0) return;
+      ArcadeFX.initAudio();
+      const r = canvas.getBoundingClientRect();
+      launchFirework((e.touches[0].clientX - r.left) * (600 / r.width), Math.min(620, (e.touches[0].clientY - r.top) * (800 / r.height)));
+    }, { passive: false });
 
-    function fireworkBurst(x, y, col) {
-      for (let i = 0; i < 18; i++) {
-        const ang = (Math.PI * 2 * i) / 18;
-        const spd = 2 + Math.random() * 5;
-        particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 26, col });
+    // Spacebar auto-targets the lowest incoming Shadow Thorn!
+    window.addEventListener("keydown", e => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (state !== "PLAYING") return;
+        let lowest = null;
+        targets.forEach(t => { if (t.type === "thorn" && (!lowest || t.y > lowest.y)) lowest = t; });
+        if (lowest) launchFirework(lowest.x, lowest.y + 30);
+        else launchFirework(140 + Math.random() * 320, 220 + Math.random() * 220);
       }
-    }
+    });
 
-    function drawCastleBackground() {
-      // Twinkling Sound-Reactive Stars
+    function drawCastle() {
+      const energy = ArcadeFX.getEnergy();
       stars.forEach(s => {
-        const alpha = Math.min(1, 0.3 + 0.6 * Math.abs(Math.sin(frame * 0.03 + s.p)) + audioEnergy * 0.45);
+        const alpha = Math.min(1, 0.3 + 0.6 * Math.abs(Math.sin(frame * 0.03 + s.p)) + energy * 0.4);
         ctx.fillStyle = `rgba(254, 249, 195, ${alpha})`;
-        ctx.beginPath(); ctx.arc(s.x, s.y, s.r + audioEnergy * 1.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r + energy, 0, Math.PI * 2); ctx.fill();
       });
 
-      // Sound-Reactive Wishing Arc Over Castle
+      // Sound-Reactive Wishing Arc
       ctx.save();
-      ctx.strokeStyle = `rgba(253, 224, 71, ${0.15 + audioEnergy * 0.5})`;
-      ctx.lineWidth = 3 + audioEnergy * 5;
-      ctx.beginPath();
-      ctx.arc(300, 740, 230 + audioEnergy * 25, Math.PI * 1.12, Math.PI * 1.88);
-      ctx.stroke();
+      ctx.strokeStyle = `rgba(253, 224, 71, ${0.16 + energy * 0.5})`;
+      ctx.lineWidth = 3 + energy * 5;
+      ctx.beginPath(); ctx.arc(300, 740, 230 + energy * 22, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
       ctx.restore();
 
-      // Enchanted Castle Silhouette
+      // Castle Silhouette
       ctx.fillStyle = "#080d24";
       ctx.fillRect(190, 670, 220, 130);
       ctx.fillRect(230, 610, 140, 60);
-      // Castle Spires
-      [
-        [205, 670, 205, 595],
-        [250, 610, 250, 540],
-        [300, 610, 300, 495],
-        [350, 610, 350, 540],
-        [395, 670, 395, 595]
-      ].forEach(([bx, by, tx, ty]) => {
+      [[205, 670, 205, 595], [250, 610, 250, 540], [300, 610, 300, 495], [350, 610, 350, 540], [395, 670, 395, 595]].forEach(([bx, by, tx, ty]) => {
         ctx.beginPath(); ctx.moveTo(bx - 14, by); ctx.lineTo(tx, ty); ctx.lineTo(bx + 14, by); ctx.fill();
       });
     }
 
-    function drawMickeyEars(x, y) {
-      ctx.save(); ctx.translate(x, y);
-      // Classic Ears Silhouette + Gold Crown Accent
-      ctx.fillStyle = "#0f172a"; ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(-20, -18, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.arc(20, -18, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.arc(0, 2, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      // Glowing Star Wand Tip
-      ctx.fillStyle = "#fde047"; ctx.shadowColor = "#fef08a"; ctx.shadowBlur = 14;
-      ctx.beginPath(); ctx.arc(0, -28, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    }
-
     function gameOver() {
       state = "OVER";
+      ArcadeFX.stopTheme();
       if (score > highScore) { highScore = score; localStorage.setItem("disneyHighScore", highScore); }
-      const { earned, total } = StudyBridge.addCoins(Math.max(1, Math.floor(score / 3)));
+      const { earned, total } = ArcadeFX.StudyBridge.addCoins(Math.max(1, Math.floor(score / 3)));
       document.getElementById("menuTitle").textContent = "Happily Ever After!";
       document.getElementById("menuSubtitle").textContent = `You earned +${earned} Study Coins for your arcade bank!`;
       document.getElementById("finalScore").textContent = score;
       document.getElementById("highScoreText").textContent = highScore;
       document.getElementById("coinsText").textContent = `${total} 🪙`;
       document.getElementById("statsBox").style.display = "block";
-      startBtn.textContent = "Wish Again";
+      startBtn.textContent = "Light Sky Again";
       document.getElementById("hubReturnBtn").style.display = "inline-block";
       menuOverlay.classList.remove("hidden");
     }
 
     function update() {
       frame++;
-      if (analyser && freqData) {
-        analyser.getByteFrequencyData(freqData);
-        let s = 0; for (let i = 0; i < 16; i++) s += freqData[i];
-        audioEnergy = s / (16 * 255);
-      }
       ctx.clearRect(0, 0, 600, 800);
-      drawCastleBackground();
+      drawCastle();
 
       if (state === "PLAYING") {
-        if (keys["ArrowLeft"]) wand.targetX = Math.max(55, wand.targetX - 9);
-        if (keys["ArrowRight"]) wand.targetX = Math.min(545, wand.targetX + 9);
-        wand.x += (wand.targetX - wand.x) * 0.24;
-
-        if (frame % 32 === 0) {
-          const r = Math.random();
-          skyObjects.push({
-            x: 55 + Math.random() * 490, y: -30,
-            type: r < 0.34 ? "thorn" : r < 0.5 ? "crown" : "star",
-            spd: 3.6 + Math.min(score * 0.07, 4.8)
+        if (frame % 46 === 0) {
+          const isStar = Math.random() < 0.32;
+          targets.push({
+            x: 70 + Math.random() * 460, y: -25,
+            type: isStar ? "star" : "thorn",
+            spd: 2.1 + Math.min(score * 0.03, 2.8)
           });
         }
 
-        for (let i = sparks.length - 1; i >= 0; i--) {
-          const sp = sparks[i]; sp.y -= 14;
-          ctx.save(); ctx.shadowColor = "#60a5fa"; ctx.shadowBlur = 16; ctx.fillStyle = "#dbeafe";
-          ctx.beginPath(); ctx.arc(sp.x, sp.y, 8, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-          if (sp.y < -20) sparks.splice(i, 1);
+        // Update Rising Firework Rockets
+        for (let i = rockets.length - 1; i >= 0; i--) {
+          const rk = rockets[i];
+          rk.x += rk.vx; rk.y += rk.vy;
+          ctx.fillStyle = rk.col;
+          ctx.beginPath(); ctx.arc(rk.x, rk.y, 5, 0, Math.PI * 2); ctx.fill();
+
+          // Crosshair at target point
+          ctx.strokeStyle = rk.col; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(rk.tx, rk.ty, 10, 0, Math.PI * 2); ctx.stroke();
+
+          if (Math.hypot(rk.tx - rk.x, rk.ty - rk.y) < 18) {
+            detonate(rk.tx, rk.ty, rk.col);
+            rockets.splice(i, 1);
+          }
         }
 
-        for (let i = skyObjects.length - 1; i >= 0; i--) {
-          const it = skyObjects[i]; it.y += it.spd;
-          ctx.save(); ctx.translate(it.x, it.y);
-          if (it.type === "thorn") {
-            ctx.fillStyle = "#581c87"; ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 2;
-            ctx.rotate(frame * 0.06); ctx.fillRect(-16, -16, 32, 32); ctx.strokeRect(-16, -16, 32, 32);
-          } else if (it.type === "crown") {
-            ctx.fillStyle = "#facc15"; ctx.shadowColor = "#fef08a"; ctx.shadowBlur = 14;
-            ctx.beginPath(); ctx.moveTo(-18, 10); ctx.lineTo(-18, -10); ctx.lineTo(-7, 0); ctx.lineTo(0, -14); ctx.lineTo(7, 0); ctx.lineTo(18, -10); ctx.lineTo(18, 10); ctx.fill();
+        // Update Expanding Firework Shockwaves
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const sw = shockwaves[i];
+          sw.r += (sw.maxR - sw.r) * 0.22;
+          sw.life--;
+          ctx.save();
+          ctx.strokeStyle = sw.col;
+          ctx.lineWidth = 4;
+          ctx.globalAlpha = sw.life / 22;
+          ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+
+          // Check blast radius against falling targets!
+          for (let j = targets.length - 1; j >= 0; j--) {
+            const t = targets[j];
+            if (Math.hypot(t.x - sw.x, t.y - sw.y) < sw.r + 16) {
+              sw.hits++;
+              const pts = (t.type === "star" ? 4 : 2) * sw.hits; // Multi-hit combo multiplier!
+              score += pts;
+              popups.push({ x: t.x, y: t.y, text: sw.hits > 1 ? `+${pts} CHAIN!` : `+${pts}`, color: "#fde047", life: 32 });
+              targets.splice(j, 1);
+              updateHUD();
+            }
+          }
+          if (sw.life <= 0) shockwaves.splice(i, 1);
+        }
+
+        // Update Falling Shadow Thorns & Wishing Stars
+        for (let i = targets.length - 1; i >= 0; i--) {
+          const t = targets[i];
+          t.y += t.spd;
+          ctx.save(); ctx.translate(t.x, t.y);
+          if (t.type === "thorn") {
+            ctx.fillStyle = "#581c87"; ctx.strokeStyle = "#c084fc"; ctx.lineWidth = 2.5;
+            ctx.rotate(frame * 0.05); ctx.fillRect(-16, -16, 32, 32); ctx.strokeRect(-16, -16, 32, 32);
           } else {
-            ctx.fillStyle = "#38bdf8"; ctx.shadowColor = "#7dd3fc"; ctx.shadowBlur = 12;
-            ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#facc15"; ctx.shadowColor = "#fef08a"; ctx.shadowBlur = 16;
+            ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
           }
           ctx.restore();
 
-          let hit = false;
-          if (it.type === "thorn") {
-            for (let j = sparks.length - 1; j >= 0; j--) {
-              if (Math.hypot(it.x - sparks[j].x, it.y - sparks[j].y) < 30) {
-                score += 2; playSound("wish"); fireworkBurst(it.x, it.y, "#f472b6");
-                sparks.splice(j, 1); skyObjects.splice(i, 1); hit = true; updateHUD(); break;
-              }
+          if (t.y > 655) {
+            if (t.type === "thorn") {
+              lives--;
+              ArcadeFX.playTone({ type: "sawtooth", startFreq: 160, endFreq: 60, duration: 0.25, volume: 0.2 });
+              updateHUD();
+              if (lives <= 0) { targets.splice(i, 1); gameOver(); continue; }
             }
+            targets.splice(i, 1);
           }
-          if (hit) continue;
-
-          if (Math.abs(it.x - wand.x) < 42 && Math.abs(it.y - wand.y) < 38) {
-            if (it.type === "thorn") {
-              lives--; playSound("hurt"); fireworkBurst(wand.x, wand.y, "#ef4444"); updateHUD();
-              if (lives <= 0) { skyObjects.splice(i, 1); gameOver(); continue; }
-            } else {
-              score += it.type === "crown" ? 5 : 1;
-              playSound("wish"); fireworkBurst(it.x, it.y, "#fde047"); updateHUD();
-            }
-            skyObjects.splice(i, 1);
-          } else if (it.y > 830) skyObjects.splice(i, 1);
         }
-        drawMickeyEars(wand.x, wand.y);
-      } else {
-        drawMickeyEars(300, 680 + Math.sin(frame * 0.05) * 8);
       }
 
       for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i]; p.x += p.vx; p.y += p.vy; p.life--;
-        ctx.fillStyle = p.col; ctx.globalAlpha = p.life / 26;
+        const p = particles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life--;
+        ctx.fillStyle = p.col; ctx.globalAlpha = p.life / 28;
         ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
         if (p.life <= 0) particles.splice(i, 1);
       }
+
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const pop = popups[i]; pop.y -= 1.3; pop.life--;
+        ctx.fillStyle = pop.color; ctx.globalAlpha = Math.min(1, pop.life / 14);
+        ctx.font = "bold 18px Segoe UI"; ctx.textAlign = "center";
+        ctx.fillText(pop.text, pop.x, pop.y); ctx.globalAlpha = 1; ctx.textAlign = "left";
+        if (pop.life <= 0) popups.splice(i, 1);
+      }
+
       requestAnimationFrame(update);
     }
     update();
