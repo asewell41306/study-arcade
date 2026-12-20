@@ -12,12 +12,12 @@
       color: #f8fafc;
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
       min-height: 100vh;
-      padding: 24px 16px 48px;
+      padding: 24px 16px 56px;
     }
-    .container { max-width: 1020px; margin: 0 auto; }
+    .container { max-width: 1060px; margin: 0 auto; }
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 16px; padding-bottom: 24px; border-bottom: 1px solid rgba(148, 163, 184, 0.15); margin-bottom: 28px;
+      gap: 16px; padding-bottom: 22px; border-bottom: 1px solid rgba(148, 163, 184, 0.15); margin-bottom: 24px;
     }
     h1 {
       margin: 0; font-size: 28px;
@@ -38,6 +38,29 @@
     }
     .study-btn:hover { opacity: 0.92; }
 
+    /* Power-Up Shop */
+    .section-title {
+      font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+      color: #94a3b8; margin: 0 0 12px;
+    }
+    .shop-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px; margin-bottom: 32px;
+    }
+    .shop-card {
+      background: rgba(17, 24, 39, 0.85); border: 1px solid rgba(250, 204, 21, 0.22);
+      border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .shop-info h3 { margin: 0 0 4px; font-size: 15px; color: #f8fafc; }
+    .shop-info p { margin: 0; font-size: 12px; color: #94a3b8; }
+    .buy-btn {
+      background: #1e293b; color: #94a3b8; border: 1px solid #334155;
+      padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .buy-btn.can-buy { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; border: none; }
+    .buy-btn.owned { background: rgba(16, 185, 129, 0.18); color: #34d399; border-color: rgba(16, 185, 129, 0.4); cursor: default; }
+
+    /* Game Grid */
     .grid {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 20px;
     }
@@ -48,7 +71,7 @@
       transition: transform 0.2s ease, border-color 0.2s ease;
     }
     .card:hover { transform: translateY(-4px); border-color: #38bdf8; }
-    .banner { height: 135px; display: grid; place-items: center; font-size: 54px; position: relative; }
+    .banner { height: 130px; display: grid; place-items: center; font-size: 52px; position: relative; }
     .badge {
       position: absolute; top: 12px; right: 12px;
       background: rgba(15, 23, 42, 0.78); padding: 4px 10px; border-radius: 999px;
@@ -72,7 +95,7 @@
     <header>
       <div>
         <h1>Study Arcade Hub</h1>
-        <p class="subtitle">Master flashcards &amp; focus sprints to unlock movie, show, and game worlds.</p>
+        <p class="subtitle">Master notes &amp; quizzes to unlock 11 movie, show, and game worlds.</p>
       </div>
       <div class="wallet-bar">
         <span class="coin-count" id="coinDisplay">🪙 0 Coins</span>
@@ -80,6 +103,10 @@
       </div>
     </header>
 
+    <h2 class="section-title">🛒 Arcade Power-Up Shop</h2>
+    <div class="shop-grid" id="shopGrid"></div>
+
+    <h2 class="section-title">🎮 Franchise Worlds</h2>
     <div class="grid" id="gameGrid"></div>
   </div>
 
@@ -94,8 +121,20 @@
           list.push(id);
           localStorage.setItem("unlockedGames", JSON.stringify(list));
         }
+      },
+      getUpgrades: () => JSON.parse(localStorage.getItem("arcadeUpgrades") || "{}"),
+      buyUpgrade: (key) => {
+        const up = StudyBank.getUpgrades();
+        up[key] = true;
+        localStorage.setItem("arcadeUpgrades", JSON.stringify(up));
       }
     };
+
+    const UPGRADES = [
+      { key: "extraHeart", title: "❤️ +1 Starting Life", desc: "Start with 4 lives in supported arcade games.", cost: 35 },
+      { key: "rapidFire", title: "⚡ Rapid Blaster", desc: "Double your maximum on-screen shots.", cost: 50 },
+      { key: "doubleCoins", title: "🪙 2x Coin Multiplier", desc: "Earn double Study Coins from game runs.", cost: 90 }
+    ];
 
     const GAMES = [
       {
@@ -119,6 +158,46 @@
         cost: 15
       },
       {
+        id: "pandora",
+        franchise: "Avatar (Pandora)",
+        title: "Pandora: Ikran Sky-Flight",
+        desc: "Ride your banshee through floating mountains and gather glowing Eywa Woodsprites.",
+        emoji: "🌿",
+        gradient: "linear-gradient(135deg, #042f2e, #0d9488, #1e3a8a)",
+        url: "./games/pandora/index.html",
+        cost: 25
+      },
+      {
+        id: "avengers",
+        franchise: "Marvel Avengers",
+        title: "Avengers: Infinity Defense",
+        desc: "Fire Arc Repulsors at Chitauri drones and collect all six Infinity Stones.",
+        emoji: "💎",
+        gradient: "linear-gradient(135deg, #450a0a, #b45309, #1e1b4b)",
+        url: "./games/avengers/index.html",
+        cost: 35
+      },
+      {
+        id: "hogwarts",
+        franchise: "Harry Potter",
+        title: "Hogwarts: Snitch & Spells",
+        desc: "Ride your broomstick, catch Golden Snitches, and cast Stupefy at Bludgers.",
+        emoji: "🪄",
+        gradient: "linear-gradient(135deg, #450a0a, #78350f, #3b0764)",
+        url: "./games/hogwarts/index.html",
+        cost: 45
+      },
+      {
+        id: "strangerthings",
+        franchise: "Stranger Things",
+        title: "Upside Down: Rift Escape",
+        desc: "Pedal through Hawkins, grab Eggo Waffles & Walkman tapes, and dodge Rifts.",
+        emoji: "🚲",
+        gradient: "linear-gradient(135deg, #09040e, #7f1d1d, #4c0519)",
+        url: "./games/strangerthings/index.html",
+        cost: 55
+      },
+      {
         id: "ghibli",
         franchise: "Spirited Away",
         title: "Bathhouse Spirit Rush",
@@ -126,7 +205,7 @@
         emoji: "🏮",
         gradient: "linear-gradient(135deg, #064e3b, #047857, #78350f)",
         url: "./games/ghibli/index.html",
-        cost: 30
+        cost: 65
       },
       {
         id: "starwars",
@@ -136,7 +215,7 @@
         emoji: "🚀",
         gradient: "linear-gradient(135deg, #090d16, #7f1d1d, #1e293b)",
         url: "./games/starwars/index.html",
-        cost: 45
+        cost: 75
       },
       {
         id: "avatar",
@@ -146,7 +225,7 @@
         emoji: "☯️",
         gradient: "linear-gradient(135deg, #0c4a6e, #15803d, #b45309)",
         url: "./games/avatar/index.html",
-        cost: 60
+        cost: 85
       },
       {
         id: "mario",
@@ -156,7 +235,7 @@
         emoji: "🍄",
         gradient: "linear-gradient(135deg, #dc2626, #2563eb, #16a34a)",
         url: "./games/mario/index.html",
-        cost: 80
+        cost: 95
       },
       {
         id: "pokemon",
@@ -166,15 +245,50 @@
         emoji: "⚡",
         gradient: "linear-gradient(135deg, #14532d, #ca8a04, #dc2626)",
         url: "./games/pokemon/index.html",
-        cost: 100
+        cost: 110
       }
     ];
 
     function renderHub() {
       const coins = StudyBank.getCoins();
       const unlocked = StudyBank.getUnlocked();
+      const upgrades = StudyBank.getUpgrades();
       document.getElementById("coinDisplay").textContent = `🪙 ${coins} Coins`;
 
+      // Render Shop
+      const shopGrid = document.getElementById("shopGrid");
+      shopGrid.innerHTML = "";
+      UPGRADES.forEach(u => {
+        const owned = !!upgrades[u.key];
+        const canBuy = !owned && coins >= u.cost;
+        const item = document.createElement("div");
+        item.className = "shop-card";
+        item.innerHTML = `
+          <div class="shop-info">
+            <h3>${u.title}</h3>
+            <p>${u.desc}</p>
+          </div>
+          <button class="buy-btn ${owned ? "owned" : canBuy ? "can-buy" : ""}" data-key="${u.key}" data-cost="${u.cost}" ${owned ? "disabled" : ""}>
+            ${owned ? "✓ Active" : `${u.cost} 🪙`}
+          </button>
+        `;
+        shopGrid.appendChild(item);
+      });
+
+      document.querySelectorAll(".buy-btn:not(.owned)").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const cost = parseInt(btn.dataset.cost, 10);
+          if (StudyBank.getCoins() >= cost) {
+            StudyBank.setCoins(StudyBank.getCoins() - cost);
+            StudyBank.buyUpgrade(btn.dataset.key);
+            renderHub();
+          } else {
+            alert(`Need ${cost - StudyBank.getCoins()} more Study Coins!`);
+          }
+        });
+      });
+
+      // Render Games
       const grid = document.getElementById("gameGrid");
       grid.innerHTML = "";
 
