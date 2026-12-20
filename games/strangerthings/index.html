@@ -86,6 +86,8 @@
       </div>
     </div>
   </div>
+
+  <script src="../../shared/audio-fx.js"></script>
   <script>
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
@@ -93,28 +95,13 @@
     const startBtn = document.getElementById("startBtn");
     const muteBtn = document.getElementById("muteBtn");
 
-    const StudyBridge = {
-      getCoins: () => parseInt(localStorage.getItem("studyCoins") || "0", 10),
-      getUpgrades: () => JSON.parse(localStorage.getItem("arcadeUpgrades") || "{}"),
-      addCoins: (amt) => {
-        const mult = StudyBridge.getUpgrades().doubleCoins ? 2 : 1;
-        const earned = amt * mult;
-        const total = StudyBridge.getCoins() + earned;
-        localStorage.setItem("studyCoins", total);
-        return { earned, total };
-      }
-    };
+    muteBtn.addEventListener("click", () => {
+      const muted = ArcadeFX.toggleMute();
+      muteBtn.textContent = muted ? "🔇" : "🔊";
+    });
 
-    let audioCtx = null, isMuted = false;
-    function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume(); }
-    muteBtn.addEventListener("click", () => { initAudio(); isMuted = !isMuted; muteBtn.textContent = isMuted ? "🔇" : "🔊"; });
     function playSound(freq, type = "sine") {
-      if (isMuted) return; initAudio();
-      const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-      osc.type = type; osc.connect(gain); gain.connect(audioCtx.destination);
-      osc.frequency.setValueAtTime(freq, now); osc.frequency.exponentialRampToValueAtTime(freq * 1.4, now + 0.16);
-      gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-      osc.start(now); osc.stop(now + 0.16);
+      ArcadeFX.playTone({ type, startFreq: freq, endFreq: freq * 1.4, duration: 0.16, volume: 0.18 });
     }
 
     let state = "MENU", score = 0, lives = 3, frame = 0;
@@ -125,8 +112,10 @@
     const ash = Array.from({ length: 40 }, () => ({ x: Math.random() * 600, y: Math.random() * 800, s: 1 + Math.random() * 2 }));
 
     function startGame() {
-      initAudio(); score = 0;
-      lives = 3 + (StudyBridge.getUpgrades().extraHeart ? 1 : 0);
+      ArcadeFX.initAudio();
+      ArcadeFX.startTheme("strangerthings");
+      score = 0;
+      lives = 3 + (ArcadeFX.StudyBridge.getUpgrades().extraHeart ? 1 : 0);
       items = []; bike.x = 300; bike.targetX = 300;
       state = "PLAYING"; menuOverlay.classList.add("hidden"); updateHUD();
     }
@@ -139,13 +128,14 @@
     window.addEventListener("keydown", e => { keys[e.code] = true; if (e.code === "Space" && state !== "PLAYING") startGame(); });
     window.addEventListener("keyup", e => keys[e.code] = false);
     function setTouch(cx) { const r = canvas.getBoundingClientRect(); bike.targetX = Math.max(55, Math.min(545, (cx - r.left) * (600 / r.width))); }
-    canvas.addEventListener("touchstart", e => { e.preventDefault(); initAudio(); if (state === "PLAYING") setTouch(e.touches[0].clientX); }, { passive: false });
+    canvas.addEventListener("touchstart", e => { e.preventDefault(); ArcadeFX.initAudio(); if (state === "PLAYING") setTouch(e.touches[0].clientX); }, { passive: false });
     canvas.addEventListener("touchmove", e => { e.preventDefault(); if (state === "PLAYING") setTouch(e.touches[0].clientX); }, { passive: false });
 
     function gameOver() {
       state = "OVER";
+      ArcadeFX.stopTheme();
       if (score > highScore) { highScore = score; localStorage.setItem("stHighScore", highScore); }
-      const { earned, total } = StudyBridge.addCoins(Math.max(1, Math.floor(score / 2)));
+      const { earned, total } = ArcadeFX.StudyBridge.addCoins(Math.max(1, Math.floor(score / 2)));
       document.getElementById("menuTitle").textContent = "Escaped the Rift!";
       document.getElementById("menuSubtitle").textContent = `You earned +${earned} Study Coins for your arcade bank!`;
       document.getElementById("finalScore").textContent = score;
@@ -161,6 +151,8 @@
       frame++; ctx.clearRect(0, 0, 600, 800);
       ctx.fillStyle = "rgba(226, 232, 240, 0.25)";
       ash.forEach(a => { a.y += a.s; if (a.y > 800) a.y = 0; ctx.fillRect(a.x, a.y, 3, 3); });
+
+      ArcadeFX.drawEqualizer(ctx, 600, 800, "rgba(239, 68, 68, 0.25)", frame);
 
       if (state === "PLAYING") {
         if (keys["ArrowLeft"]) bike.targetX = Math.max(55, bike.targetX - 9);
@@ -201,7 +193,6 @@
         }
       }
 
-      // Retro Bike & Headlight Beam
       ctx.save(); ctx.translate(bike.x, bike.y);
       ctx.fillStyle = "rgba(254, 240, 138, 0.14)";
       ctx.beginPath(); ctx.moveTo(0, -25); ctx.lineTo(-55, -180); ctx.lineTo(55, -180); ctx.fill();
