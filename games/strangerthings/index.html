@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Upside Down: Rift Escape</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0; background: #070308; color: #f8fafc;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 100dvh; overflow: hidden; touch-action: none;
+    }
+    .game-wrapper {
+      position: relative; width: 95vw; max-width: 480px; aspect-ratio: 3 / 4; max-height: 86dvh;
+      border-radius: 18px; overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.9), 0 0 32px rgba(220, 38, 38, 0.4);
+      border: 2px solid rgba(220, 38, 38, 0.5);
+    }
+    canvas { width: 100%; height: 100%; display: block; background: linear-gradient(180deg, #09040e, #1a091f 60%, #2d0a18); }
+    .hud-top {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      pointer-events: none; z-index: 5;
+    }
+    .pill {
+      background: rgba(20, 8, 25, 0.85); backdrop-filter: blur(8px);
+      border: 1px solid rgba(239, 68, 68, 0.35); padding: 6px 12px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px;
+      color: #fecaca; text-decoration: none;
+    }
+    .hub-link { pointer-events: auto; }
+    .icon-btn {
+      pointer-events: auto; background: rgba(20, 8, 25, 0.85);
+      border: 1px solid rgba(239, 68, 68, 0.35); color: #fecaca;
+      border-radius: 50%; width: 34px; height: 34px; font-size: 15px; cursor: pointer; display: grid; place-items: center;
+    }
+    .overlay {
+      position: absolute; inset: 0; background: rgba(7, 3, 8, 0.88); backdrop-filter: blur(6px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px; transition: opacity 0.25s ease; z-index: 4;
+    }
+    .hidden { opacity: 0; pointer-events: none; }
+    h1 {
+      margin: 0 0 8px; font-size: 26px; text-transform: uppercase;
+      color: #ef4444; text-shadow: 0 0 15px rgba(239, 68, 68, 0.7);
+    }
+    p { margin: 0 0 20px; color: #cbd5e1; font-size: 14px; line-height: 1.5; max-width: 310px; }
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .play-btn {
+      background: linear-gradient(135deg, #dc2626, #991b1b); color: white; border: none;
+      padding: 12px 28px; font-size: 15px; font-weight: 700; border-radius: 999px; cursor: pointer;
+    }
+    .secondary-btn {
+      background: rgba(30, 27, 75, 0.85); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.3);
+      padding: 12px 22px; font-size: 15px; font-weight: 600; border-radius: 999px; text-decoration: none;
+    }
+    .stats-box {
+      background: rgba(30, 12, 35, 0.8); border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: 14px; padding: 14px 22px; margin-bottom: 20px; width: 100%; max-width: 280px;
+    }
+    .stat-row { display: flex; justify-content: space-between; margin: 6px 0; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="game-wrapper">
+    <canvas id="gameCanvas" width="600" height="800"></canvas>
+    <div class="hud-top">
+      <a href="../../index.html" class="pill hub-link">← Hub</a>
+      <div class="pill"><span id="scoreDisplay">🧇 0</span></div>
+      <div class="pill" id="livesDisplay">🚲🚲🚲</div>
+      <button class="icon-btn" id="muteBtn">🔊</button>
+    </div>
+    <div class="overlay" id="menuOverlay">
+      <h1 id="menuTitle">Upside Down: Rift Escape</h1>
+      <p id="menuSubtitle">Pedal through Hawkins (Drag or Arrows), collect Eggo Waffles &amp; Walkman Tapes, and dodge Demogorgon Rifts!</p>
+      <div class="stats-box" id="statsBox" style="display:none;">
+        <div class="stat-row"><span>Waffles &amp; Tapes</span><strong id="finalScore">0</strong></div>
+        <div class="stat-row"><span>High Score</span><strong id="highScoreText">0</strong></div>
+        <div class="stat-row" style="color:#facc15;"><span>Study Coins Banked</span><strong id="coinsText">0 🪙</strong></div>
+      </div>
+      <div class="btn-group">
+        <button class="play-btn" id="startBtn">Enter Hawkins</button>
+        <a href="../../index.html" class="secondary-btn" id="hubReturnBtn" style="display:none;">Back to Hub</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const menuOverlay = document.getElementById("menuOverlay");
+    const startBtn = document.getElementById("startBtn");
+    const muteBtn = document.getElementById("muteBtn");
+
+    const StudyBridge = {
+      getCoins: () => parseInt(localStorage.getItem("studyCoins") || "0", 10),
+      getUpgrades: () => JSON.parse(localStorage.getItem("arcadeUpgrades") || "{}"),
+      addCoins: (amt) => {
+        const mult = StudyBridge.getUpgrades().doubleCoins ? 2 : 1;
+        const earned = amt * mult;
+        const total = StudyBridge.getCoins() + earned;
+        localStorage.setItem("studyCoins", total);
+        return { earned, total };
+      }
+    };
+
+    let audioCtx = null, isMuted = false;
+    function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume(); }
+    muteBtn.addEventListener("click", () => { initAudio(); isMuted = !isMuted; muteBtn.textContent = isMuted ? "🔇" : "🔊"; });
+    function playSound(freq, type = "sine") {
+      if (isMuted) return; initAudio();
+      const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type; osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.frequency.setValueAtTime(freq, now); osc.frequency.exponentialRampToValueAtTime(freq * 1.4, now + 0.16);
+      gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.start(now); osc.stop(now + 0.16);
+    }
+
+    let state = "MENU", score = 0, lives = 3, frame = 0;
+    let highScore = parseInt(localStorage.getItem("stHighScore") || "0", 10);
+    const bike = { x: 300, y: 690, targetX: 300 };
+    const keys = {};
+    let items = [];
+    const ash = Array.from({ length: 40 }, () => ({ x: Math.random() * 600, y: Math.random() * 800, s: 1 + Math.random() * 2 }));
+
+    function startGame() {
+      initAudio(); score = 0;
+      lives = 3 + (StudyBridge.getUpgrades().extraHeart ? 1 : 0);
+      items = []; bike.x = 300; bike.targetX = 300;
+      state = "PLAYING"; menuOverlay.classList.add("hidden"); updateHUD();
+    }
+    startBtn.addEventListener("click", startGame);
+    function updateHUD() {
+      document.getElementById("scoreDisplay").textContent = `🧇 ${score}`;
+      document.getElementById("livesDisplay").textContent = "🚲".repeat(Math.max(0, lives));
+    }
+
+    window.addEventListener("keydown", e => { keys[e.code] = true; if (e.code === "Space" && state !== "PLAYING") startGame(); });
+    window.addEventListener("keyup", e => keys[e.code] = false);
+    function setTouch(cx) { const r = canvas.getBoundingClientRect(); bike.targetX = Math.max(55, Math.min(545, (cx - r.left) * (600 / r.width))); }
+    canvas.addEventListener("touchstart", e => { e.preventDefault(); initAudio(); if (state === "PLAYING") setTouch(e.touches[0].clientX); }, { passive: false });
+    canvas.addEventListener("touchmove", e => { e.preventDefault(); if (state === "PLAYING") setTouch(e.touches[0].clientX); }, { passive: false });
+
+    function gameOver() {
+      state = "OVER";
+      if (score > highScore) { highScore = score; localStorage.setItem("stHighScore", highScore); }
+      const { earned, total } = StudyBridge.addCoins(Math.max(1, Math.floor(score / 2)));
+      document.getElementById("menuTitle").textContent = "Escaped the Rift!";
+      document.getElementById("menuSubtitle").textContent = `You earned +${earned} Study Coins for your arcade bank!`;
+      document.getElementById("finalScore").textContent = score;
+      document.getElementById("highScoreText").textContent = highScore;
+      document.getElementById("coinsText").textContent = `${total} 🪙`;
+      document.getElementById("statsBox").style.display = "block";
+      startBtn.textContent = "Ride Again";
+      document.getElementById("hubReturnBtn").style.display = "inline-block";
+      menuOverlay.classList.remove("hidden");
+    }
+
+    function update() {
+      frame++; ctx.clearRect(0, 0, 600, 800);
+      ctx.fillStyle = "rgba(226, 232, 240, 0.25)";
+      ash.forEach(a => { a.y += a.s; if (a.y > 800) a.y = 0; ctx.fillRect(a.x, a.y, 3, 3); });
+
+      if (state === "PLAYING") {
+        if (keys["ArrowLeft"]) bike.targetX = Math.max(55, bike.targetX - 9);
+        if (keys["ArrowRight"]) bike.targetX = Math.min(545, bike.targetX + 9);
+        bike.x += (bike.targetX - bike.x) * 0.24;
+
+        if (frame % 30 === 0) {
+          const r = Math.random();
+          items.push({ x: 55 + Math.random() * 490, y: -30, type: r < 0.36 ? "rift" : r < 0.5 ? "tape" : "waffle", spd: 4.2 + Math.min(score * 0.08, 5) });
+        }
+
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i]; it.y += it.spd;
+          ctx.save(); ctx.translate(it.x, it.y);
+          if (it.type === "rift") {
+            ctx.shadowColor = "#ef4444"; ctx.shadowBlur = 18; ctx.fillStyle = "#dc2626";
+            ctx.beginPath(); ctx.ellipse(0, 0, 12, 26, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#000000"; ctx.beginPath(); ctx.ellipse(0, 0, 5, 18, 0, 0, Math.PI * 2); ctx.fill();
+          } else if (it.type === "tape") {
+            ctx.fillStyle = "#38bdf8"; ctx.fillRect(-16, -11, 32, 22);
+            ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(-6, 0, 4, 0, Math.PI * 2); ctx.arc(6, 0, 4, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.fillStyle = "#f59e0b"; ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#b45309"; ctx.lineWidth = 2; ctx.strokeRect(-8, -8, 16, 16);
+          }
+          ctx.restore();
+
+          if (Math.abs(it.x - bike.x) < 40 && Math.abs(it.y - bike.y) < 38) {
+            if (it.type === "rift") {
+              lives--; playSound(120, "sawtooth"); updateHUD();
+              if (lives <= 0) { items.splice(i, 1); gameOver(); continue; }
+            } else {
+              score += it.type === "tape" ? 4 : 1;
+              playSound(it.type === "tape" ? 740 : 520); updateHUD();
+            }
+            items.splice(i, 1);
+          } else if (it.y > 830) items.splice(i, 1);
+        }
+      }
+
+      // Retro Bike & Headlight Beam
+      ctx.save(); ctx.translate(bike.x, bike.y);
+      ctx.fillStyle = "rgba(254, 240, 138, 0.14)";
+      ctx.beginPath(); ctx.moveTo(0, -25); ctx.lineTo(-55, -180); ctx.lineTo(55, -180); ctx.fill();
+      ctx.fillStyle = "#ef4444"; ctx.fillRect(-5, -24, 10, 48);
+      ctx.fillStyle = "#cbd5e1"; ctx.fillRect(-18, -14, 36, 4);
+      ctx.restore();
+
+      requestAnimationFrame(update);
+    }
+    update();
+  </script>
+</body>
+</html>
