@@ -319,7 +319,7 @@
     <div class="shop-grid" id="shopGrid"></div>
 
     <div class="bar-row">
-      <h2 class="section-label">🎮 Playable Worlds (<span id="unlockedCount">1</span>/12)</h2>
+      <h2 class="section-label">🎮 Playable Worlds (<span id="unlockedCount">1</span>/13)</h2>
       <div class="filter-pills" id="filterBar">
         <button class="filter-btn active" data-filter="all">All Worlds</button>
         <button class="filter-btn" data-filter="unlocked">Unlocked</button>
@@ -362,6 +362,7 @@
       spiderverse: `<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="24" fill="#0f172a" stroke="#f43f5e" stroke-width="3"/><path d="M16 26C22 22 28 26 28 32C22 34 16 32 16 26Z" fill="#ffffff" stroke="#22d3ee" stroke-width="1.5"/><path d="M48 26C42 22 36 26 36 32C42 34 48 32 48 26Z" fill="#ffffff" stroke="#f43f5e" stroke-width="1.5"/></svg>`,
       pandora: `<svg viewBox="0 0 64 64" fill="none"><path d="M32 8C20 22 10 30 6 42C18 38 26 40 32 54C38 40 46 38 58 42C54 30 44 22 32 8Z" fill="#0d9488" stroke="#5eead4" stroke-width="2.5"/><circle cx="32" cy="28" r="4" fill="#f0abfc"/></svg>`,
       avengers: `<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="24" stroke="#facc15" stroke-width="3" fill="#7f1d1d"/><polygon points="32,12 46,48 39,48 35,38 25,38 21,48 14,48" fill="#facc15"/><circle cx="32" cy="32" r="6" fill="#38bdf8"/></svg>`,
+      pirates: `<svg viewBox="0 0 64 64" fill="none"><path d="M14 50L50 14M50 50L14 14" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/><path d="M10 44L20 54M54 44L44 54" stroke="#facc15" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="28" r="11" fill="#0f172a" stroke="#facc15" stroke-width="2.5"/><circle cx="28" cy="27" r="2" fill="#facc15"/><circle cx="36" cy="27" r="2" fill="#facc15"/></svg>`,
       hogwarts: `<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="34" r="10" fill="#facc15" stroke="#fef08a" stroke-width="2"/><path d="M22 32C12 22 4 24 4 28C10 32 16 34 22 34" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/><path d="M42 32C52 22 60 24 60 28C54 32 48 34 42 34" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/><path d="M28 10L34 10L30 16L36 16L27 24" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/></svg>`,
       strangerthings: `<svg viewBox="0 0 64 64" fill="none"><ellipse cx="32" cy="32" rx="14" ry="24" fill="#450a0a" stroke="#ef4444" stroke-width="3"/><ellipse cx="32" cy="32" rx="6" ry="16" fill="#04060d"/><path d="M18 14L24 22M46 14L40 22M18 50L24 42M46 50L40 42" stroke="#f87171" stroke-width="2.5" stroke-linecap="round"/></svg>`,
       ghibli: `<svg viewBox="0 0 64 64" fill="none"><ellipse cx="32" cy="34" rx="18" ry="22" fill="#dc2626" stroke="#fbbf24" stroke-width="2.5"/><ellipse cx="32" cy="34" rx="9" ry="14" fill="#fef3c7"/><rect x="24" y="10" width="16" height="4" rx="2" fill="#78350f"/><rect x="24" y="54" width="16" height="4" rx="2" fill="#78350f"/></svg>`,
@@ -377,6 +378,7 @@
       { id: "spiderverse", cat: "scifi", franchise: "Spider-Verse", title: "Multiverse Web Swing", desc: "Swing across Brooklyn skyscrapers, dodge collider portals, and collect glitch tokens.", gradient: "radial-gradient(circle at top, #be123c, #1e1b4b)", url: "./games/spiderverse/index.html", cost: 15 },
       { id: "pandora", cat: "scifi", franchise: "Avatar (Pandora)", title: "Pandora: Ikran Sky-Flight", desc: "Thread your banshee through floating vine gates and bond with glowing Eywa Woodsprites.", gradient: "radial-gradient(circle at top, #0d9488, #042f2e)", url: "./games/pandora/index.html", cost: 25 },
       { id: "avengers", cat: "scifi", franchise: "Marvel Avengers", title: "360° Stark Tower Defense", desc: "Rotate your 360° Arc Core and collect all six Infinity Stones to trigger an Infinity Snap.", gradient: "radial-gradient(circle at top, #b45309, #450a0a)", url: "./games/avengers/index.html", cost: 35 },
+      { id: "pirates", cat: "fantasy", franchise: "Pirates of the Caribbean", title: "Black Pearl Cutlass Duel", desc: "Read enemy blade stances, parry High/Mid/Low strikes, and counter with lethal ripostes.", gradient: "radial-gradient(circle at top, #b45309, #090d1a)", url: "./games/pirates/index.html", cost: 40 },
       { id: "hogwarts", cat: "fantasy", franchise: "Harry Potter", title: "Quidditch Seeker Chase", desc: "Dive and climb through Golden Goal Hoops, dodge Bludgers, and catch the Golden Snitch.", gradient: "radial-gradient(circle at top, #991b1b, #2e1065)", url: "./games/hp/index.html", cost: 45 },
       { id: "strangerthings", cat: "scifi", franchise: "Stranger Things", title: "Hawkins 4-Lane Escape", desc: "Snap between 4 highway lanes to dodge Demogorgon Rifts and grab Eggo Waffles & Tapes.", gradient: "radial-gradient(circle at top, #991b1b, #09040e)", url: "./games/strangerthings/index.html", cost: 55 },
       { id: "ghibli", cat: "fantasy", franchise: "Spirited Away", title: "Bathhouse Spirit Rush", desc: "Guide your soot-sprite tray to catch herbal bath tokens and star candies.", gradient: "radial-gradient(circle at top, #047857, #451a03)", url: "./games/ghibli/index.html", cost: 65 },
@@ -398,7 +400,7 @@
     });
 
     function getScholarRank(count) {
-      if (count >= 12) return "Grandmaster 👑";
+      if (count >= 13) return "Grandmaster 👑";
       if (count >= 8) return "Archmage 🔮";
       if (count >= 4) return "Adept ⚡";
       return "Apprentice 🌟";
