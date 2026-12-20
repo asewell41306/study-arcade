@@ -25,16 +25,16 @@
       pointer-events: none; z-index: 5;
     }
     .pill {
-      background: rgba(25, 12, 35, 0.82); backdrop-filter: blur(8px);
-      border: 1px solid rgba(251, 191, 36, 0.3); padding: 6px 12px; border-radius: 999px;
-      font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px;
+      background: rgba(25, 12, 35, 0.85); backdrop-filter: blur(8px);
+      border: 1px solid rgba(251, 191, 36, 0.3); padding: 6px 11px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 5px;
       color: #fef3c7; text-decoration: none;
     }
     .hub-link { pointer-events: auto; }
     .icon-btn {
-      pointer-events: auto; background: rgba(25, 12, 35, 0.82);
+      pointer-events: auto; background: rgba(25, 12, 35, 0.85);
       border: 1px solid rgba(251, 191, 36, 0.3); color: #fef3c7;
-      border-radius: 50%; width: 34px; height: 34px; font-size: 15px; cursor: pointer; display: grid; place-items: center;
+      border-radius: 50%; width: 32px; height: 32px; font-size: 14px; cursor: pointer; display: grid; place-items: center;
     }
     .overlay {
       position: absolute; inset: 0; background: rgba(20, 7, 11, 0.86); backdrop-filter: blur(6px);
@@ -70,14 +70,16 @@
     <div class="hud-top">
       <a href="../../index.html" class="pill hub-link">← Hub</a>
       <div class="pill"><span id="scoreDisplay">⚡ 0</span></div>
+      <div class="pill"><span id="waveDisplay">Wave 1</span></div>
       <div class="pill" id="livesDisplay">🦉🦉🦉</div>
       <button class="icon-btn" id="muteBtn">🔊</button>
     </div>
     <div class="overlay" id="menuOverlay">
       <h1 id="menuTitle">Quidditch Seeker Chase</h1>
-      <p id="menuSubtitle">Hold Screen (or Space / Up) to climb on your broomstick and release to dive! Thread through Golden Goal Hoops (+3), dodge Bludgers, and catch the Golden Snitch (+10)!</p>
+      <p id="menuSubtitle">Hold Screen (or Space / Up) to climb on your broomstick and release to dive! Thread through Golden Goal Hoops (+3), catch the Golden Snitch (+10), and watch out for homing Bludgers in Wave 3+!</p>
       <div class="stats-box" id="statsBox" style="display:none;">
         <div class="stat-row"><span>House Points</span><strong id="finalScore">0</strong></div>
+        <div class="stat-row"><span>Wave Reached</span><strong id="finalWave">1</strong></div>
         <div class="stat-row"><span>High Score</span><strong id="highScoreText">0</strong></div>
         <div class="stat-row" style="color:#facc15;"><span>Study Coins Banked</span><strong id="coinsText">0 🪙</strong></div>
       </div>
@@ -98,31 +100,31 @@
 
     muteBtn.addEventListener("click", () => {
       muteBtn.blur();
-      const muted = ArcadeFX.toggleMute();
-      muteBtn.textContent = muted ? "🔇" : "🔊";
+      muteBtn.textContent = ArcadeFX.toggleMute() ? "🔇" : "🔊";
     });
 
-    let state = "MENU", score = 0, lives = 3, frame = 0, climbing = false;
+    let state = "MENU", score = 0, lives = 3, frame = 0, climbing = false, startTime = 0, currentWave = 1;
     let highScore = parseInt(localStorage.getItem("hpHighScore") || "0", 10);
     const seeker = { x: 130, y: 400, vy: 0, invuln: 0 };
-    let obstacles = [], particles = [];
+    let obstacles = [];
 
     function startGame() {
       startBtn.blur();
       ArcadeFX.initAudio();
       ArcadeFX.startTheme("hogwarts");
-      score = 0;
+      ArcadeFX.resetWave();
+      score = 0; currentWave = 1; startTime = performance.now();
       lives = 3 + (ArcadeFX.StudyBridge.getUpgrades().extraHeart ? 1 : 0);
-      obstacles = []; particles = [];
-      seeker.y = 400; seeker.vy = 0; seeker.invuln = 0;
+      obstacles = []; seeker.y = 400; seeker.vy = 0; seeker.invuln = 0;
       state = "PLAYING";
       menuOverlay.classList.add("hidden");
-      updateHUD();
+      updateHUD(1);
     }
     startBtn.addEventListener("click", startGame);
 
-    function updateHUD() {
+    function updateHUD(wave = 1) {
       document.getElementById("scoreDisplay").textContent = `⚡ ${score}`;
+      document.getElementById("waveDisplay").textContent = `Wave ${wave}`;
       document.getElementById("livesDisplay").textContent = "🦉".repeat(Math.max(0, lives));
     }
 
@@ -142,25 +144,24 @@
       if (seeker.invuln > 0 && Math.floor(frame / 4) % 2 === 0) return;
       const pitch = Math.max(-0.45, Math.min(0.45, seeker.vy * 0.04));
       ctx.save(); ctx.translate(seeker.x, seeker.y); ctx.rotate(pitch);
-      // Horizontal Broomstick
       ctx.fillStyle = "#78350f"; ctx.fillRect(-42, 6, 76, 7);
       ctx.fillStyle = "#d97706";
       ctx.beginPath(); ctx.moveTo(-42, 4); ctx.lineTo(-64, -4); ctx.lineTo(-64, 20); ctx.lineTo(-42, 14); ctx.fill();
-      // Gryffindor Cloak & Scarf
       ctx.fillStyle = "#991b1b"; ctx.beginPath(); ctx.arc(4, -6, 18, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#facc15"; ctx.fillRect(-16, -2, 24, 6);
       ctx.restore();
     }
 
-    function gameOver() {
+    function gameOver(finalWave) {
       state = "OVER";
       climbing = false;
       ArcadeFX.stopTheme();
       if (score > highScore) { highScore = score; localStorage.setItem("hpHighScore", highScore); }
-      const { earned, total } = ArcadeFX.StudyBridge.addCoins(Math.max(1, Math.floor(score / 3)));
+      const { earned, total } = ArcadeFX.StudyBridge.addCoins(Math.max(1, Math.floor(score / 3)) + (finalWave - 1) * 2);
       document.getElementById("menuTitle").textContent = "Match Complete!";
-      document.getElementById("menuSubtitle").textContent = `You earned +${earned} Study Coins for your arcade bank!`;
+      document.getElementById("menuSubtitle").textContent = `Survived to Wave ${finalWave} and earned +${earned} Study Coins!`;
       document.getElementById("finalScore").textContent = score;
+      document.getElementById("finalWave").textContent = finalWave;
       document.getElementById("highScoreText").textContent = highScore;
       document.getElementById("coinsText").textContent = `${total} 🪙`;
       document.getElementById("statsBox").style.display = "block";
@@ -174,26 +175,40 @@
       if (seeker.invuln > 0) seeker.invuln--;
       ctx.clearRect(0, 0, 600, 800);
 
-      // Hogwarts Castle Towers scrolling along bottom
       ctx.fillStyle = "#0f0718";
       ctx.fillRect(0, 720, 600, 80);
 
       if (state === "PLAYING") {
-        const spd = 5.5 + Math.min(score * 0.06, 4.5);
-        seeker.vy += climbing ? -0.82 : 0.46;
-        seeker.vy = Math.max(-9.5, Math.min(9.5, seeker.vy));
+        const elapsed = (performance.now() - startTime) / 1000;
+        const wState = ArcadeFX.getWaveState(elapsed, score);
+        currentWave = wState.wave;
+        updateHUD(currentWave);
+
+        const spd = 5.6 * wState.speedMult;
+        const spawnEvery = Math.max(26, Math.round(52 * wState.spawnMult));
+
+        seeker.vy += climbing ? -0.84 : 0.48;
+        seeker.vy = Math.max(-9.8, Math.min(9.8, seeker.vy));
         seeker.y = Math.max(60, Math.min(690, seeker.y + seeker.vy));
 
-        if (frame % 52 === 0) {
+        if (frame % spawnEvery === 0) {
           const r = Math.random();
-          if (r < 0.42) {
-            // Golden Quidditch Hoop to fly through!
-            obstacles.push({ x: 650, y: 150 + Math.random() * 440, type: "hoop", scored: false });
-          } else if (r < 0.82) {
-            // Iron Bludger
-            obstacles.push({ x: 650, y: 90 + Math.random() * 580, type: "bludger" });
+          if (r < 0.38) {
+            obstacles.push({
+              x: 650,
+              y: 160 + Math.random() * 420,
+              radiusY: Math.max(40, 58 - (currentWave - 1) * 3),
+              type: "hoop",
+              scored: false
+            });
+          } else if (r < 0.84) {
+            obstacles.push({
+              x: 650,
+              y: 90 + Math.random() * 580,
+              type: "bludger",
+              homing: currentWave >= 3 && Math.random() < 0.45
+            });
           } else {
-            // Zipping Golden Snitch
             obstacles.push({ x: 650, y: 160 + Math.random() * 420, type: "snitch", phase: Math.random() * 6 });
           }
         }
@@ -204,32 +219,33 @@
 
           if (ob.type === "hoop") {
             ctx.save(); ctx.translate(ob.x, ob.y);
-            ctx.strokeStyle = ob.scored ? "#34d399" : "#facc15";
-            ctx.lineWidth = 7;
-            ctx.beginPath(); ctx.ellipse(0, 0, 18, 56, 0, 0, Math.PI * 2); ctx.stroke();
-            ctx.fillStyle = "#78350f"; ctx.fillRect(-3, 56, 6, 300);
+            ctx.strokeStyle = ob.scored ? "#34d399" : "#facc15"; ctx.lineWidth = 7;
+            ctx.beginPath(); ctx.ellipse(0, 0, 18, ob.radiusY, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = "#78350f"; ctx.fillRect(-3, ob.radiusY, 6, 350);
             ctx.restore();
 
-            if (!ob.scored && Math.abs(ob.x - seeker.x) < 22 && Math.abs(ob.y - seeker.y) < 48) {
-              ob.scored = true;
-              score += 3;
+            if (!ob.scored && Math.abs(ob.x - seeker.x) < 22 && Math.abs(ob.y - seeker.y) < ob.radiusY - 6) {
+              ob.scored = true; score += 3;
               ArcadeFX.playTone({ type: "sine", steps: [[587.33, 0], [880, 0.08]], duration: 0.2, volume: 0.2 });
-              updateHUD();
+              updateHUD(currentWave);
             }
           } else if (ob.type === "bludger") {
+            if (ob.homing && ob.x > seeker.x) {
+              ob.y += Math.sign(seeker.y - ob.y) * Math.min(2.6, 1.1 + currentWave * 0.2);
+            }
             ctx.save(); ctx.translate(ob.x, ob.y);
-            ctx.fillStyle = "#1e293b"; ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 2.5;
+            ctx.fillStyle = "#1e293b"; ctx.strokeStyle = ob.homing ? "#f97316" : "#ef4444"; ctx.lineWidth = 3;
             ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             ctx.restore();
 
             if (seeker.invuln === 0 && Math.hypot(ob.x - seeker.x, ob.y - seeker.y) < 34) {
               lives--; seeker.invuln = 55;
               ArcadeFX.playTone({ type: "sawtooth", startFreq: 160, endFreq: 60, duration: 0.26, volume: 0.22 });
-              obstacles.splice(i, 1); updateHUD();
-              if (lives <= 0) { gameOver(); continue; }
+              obstacles.splice(i, 1); updateHUD(currentWave);
+              if (lives <= 0) { gameOver(currentWave); continue; }
             }
           } else {
-            const sy = ob.y + Math.sin(frame * 0.14 + ob.phase) * 45;
+            const sy = ob.y + Math.sin(frame * 0.14 + ob.phase) * 48;
             ctx.save(); ctx.translate(ob.x, sy);
             const wing = Math.sin(frame * 0.45) * 9;
             ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
@@ -241,10 +257,9 @@
             if (Math.hypot(ob.x - seeker.x, sy - seeker.y) < 36) {
               score += 10;
               ArcadeFX.playTone({ type: "sine", steps: [[660, 0], [990, 0.07], [1320, 0.14]], duration: 0.3, volume: 0.24 });
-              obstacles.splice(i, 1); updateHUD();
+              obstacles.splice(i, 1); updateHUD(currentWave);
             }
           }
-
           if (ob.x < -70) obstacles.splice(i, 1);
         }
       } else {
@@ -252,6 +267,7 @@
       }
 
       drawSeeker();
+      ArcadeFX.drawWaveBanner(ctx, 600);
       requestAnimationFrame(update);
     }
     update();
