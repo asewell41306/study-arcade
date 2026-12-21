@@ -298,7 +298,7 @@
       <div>
         <div class="brand-eyebrow">⚡ Interactive Study &amp; Play Platform</div>
         <h1>Study Arcade Hub</h1>
-        <p class="subtitle">Turn class notes into adaptive quizzes, earn Study Coins, and unlock playable worlds.</p>
+        <p class="subtitle">Master your notes in Study Studio to earn Study Coins and unlock all 13 worlds.</p>
       </div>
       <div class="wallet-cluster">
         <div class="stat-pill">
@@ -351,9 +351,9 @@
     };
 
     const UPGRADES = [
-      { key: "extraHeart", title: "❤️ +1 Starting Shield", desc: "Start with 4 lives across supported arcade worlds.", cost: 35 },
-      { key: "rapidFire", title: "⚡ Rapid Blaster Core", desc: "Doubles your maximum on-screen projectiles.", cost: 50 },
-      { key: "doubleCoins", title: "🪙 2x Coin Multiplier", desc: "Earn double Study Coins from every arcade run.", cost: 90 }
+      { key: "extraHeart", title: "❤️ +1 Starting Shield", desc: "Start with 4 lives across supported arcade worlds.", cost: 90 },
+      { key: "rapidFire", title: "⚡ Rapid Blaster Core", desc: "Doubles your maximum on-screen projectiles.", cost: 140 },
+      { key: "doubleCoins", title: "🪙 2x Arcade Bonus", desc: "Double Study Coins earned from arcade runs.", cost: 260 }
     ];
 
     const SVGS = {
@@ -374,18 +374,18 @@
 
     const GAMES = [
       { id: "httyd", cat: "fantasy", franchise: "HTTYD", title: "HTTYD: Skies of Berk", desc: "Soar over Berk, catch fish for combos, and blast purple eels with plasma fire.", gradient: "radial-gradient(circle at top, #1d4ed8, #0f172a)", url: "./games/httyd/index.html", cost: 0 },
-      { id: "disney", cat: "fantasy", franchise: "Disney", title: "Magic Kingdom Fireworks", desc: "Tap anywhere in the sky to launch fireworks and chain-blast Shadow Thorns over the castle.", gradient: "radial-gradient(circle at top, #2563eb, #1e1b4b)", url: "./games/disney/index.html", cost: 10 },
-      { id: "spiderverse", cat: "scifi", franchise: "Spider-Verse", title: "Multiverse Web Swing", desc: "Swing across Brooklyn skyscrapers, dodge collider portals, and collect glitch tokens.", gradient: "radial-gradient(circle at top, #be123c, #1e1b4b)", url: "./games/spiderverse/index.html", cost: 15 },
-      { id: "pandora", cat: "scifi", franchise: "Avatar (Pandora)", title: "Pandora: Ikran Sky-Flight", desc: "Thread your banshee through floating vine gates and bond with glowing Eywa Woodsprites.", gradient: "radial-gradient(circle at top, #0d9488, #042f2e)", url: "./games/pandora/index.html", cost: 25 },
-      { id: "avengers", cat: "scifi", franchise: "Marvel Avengers", title: "360° Stark Tower Defense", desc: "Rotate your 360° Arc Core and collect all six Infinity Stones to trigger an Infinity Snap.", gradient: "radial-gradient(circle at top, #b45309, #450a0a)", url: "./games/avengers/index.html", cost: 35 },
-      { id: "pirates", cat: "fantasy", franchise: "Pirates of the Caribbean", title: "Black Pearl Cutlass Duel", desc: "Read enemy blade stances, parry High/Mid/Low strikes, and counter with lethal ripostes.", gradient: "radial-gradient(circle at top, #b45309, #090d1a)", url: "./games/pirates/index.html", cost: 40 },
-      { id: "hogwarts", cat: "fantasy", franchise: "Harry Potter", title: "Quidditch Seeker Chase", desc: "Dive and climb through Golden Goal Hoops, dodge Bludgers, and catch the Golden Snitch.", gradient: "radial-gradient(circle at top, #991b1b, #2e1065)", url: "./games/hp/index.html", cost: 45 },
-      { id: "strangerthings", cat: "scifi", franchise: "Stranger Things", title: "Hawkins 4-Lane Escape", desc: "Snap between 4 highway lanes to dodge Demogorgon Rifts and grab Eggo Waffles & Tapes.", gradient: "radial-gradient(circle at top, #991b1b, #09040e)", url: "./games/strangerthings/index.html", cost: 55 },
-      { id: "ghibli", cat: "fantasy", franchise: "Spirited Away", title: "Bathhouse Spirit Rush", desc: "Guide your soot-sprite tray to catch herbal bath tokens and star candies.", gradient: "radial-gradient(circle at top, #047857, #451a03)", url: "./games/ghibli/index.html", cost: 65 },
-      { id: "starwars", cat: "scifi", franchise: "Star Wars", title: "X-Wing Cockpit Trench Run", desc: "First-person cockpit targeting! Aim and fire quad-lasers at 3D TIE Fighters.", gradient: "radial-gradient(circle at top, #334155, #090d16)", url: "./games/starwars/index.html", cost: 75 },
-      { id: "avatar", cat: "fantasy", franchise: "Avatar: The Last Airbender", title: "Four Elements Bending", desc: "Master Water, Earth, Fire, and Air to counter incoming elemental attacks.", gradient: "radial-gradient(circle at top, #0369a1, #14532d)", url: "./games/atla/index.html", cost: 85 },
-      { id: "mario", cat: "fantasy", franchise: "Super Mario", title: "Mushroom Kingdom Dash", desc: "Leap over Warp Pipes, stomp Goombas, and collect gleaming gold coins.", gradient: "radial-gradient(circle at top, #dc2626, #1d4ed8)", url: "./games/mario/index.html", cost: 95 },
-      { id: "pokemon", cat: "fantasy", franchise: "Pokémon", title: "Poké-Catcher Safari", desc: "Throw Poké Balls in the tall grass to catch wild Pokémon and dodge Voltorbs.", gradient: "radial-gradient(circle at top, #15803d, #713f12)", url: "./games/pokemon/index.html", cost: 110 }
+      { id: "disney", cat: "fantasy", franchise: "Disney", title: "Magic Kingdom Fireworks", desc: "Tap anywhere in the sky to launch fireworks and chain-blast Shadow Thorns over the castle.", gradient: "radial-gradient(circle at top, #2563eb, #1e1b4b)", url: "./games/disney/index.html", cost: 35 },
+      { id: "spiderverse", cat: "scifi", franchise: "Spider-Verse", title: "Multiverse Web Swing", desc: "Swing across Brooklyn skyscrapers, dodge collider portals, and collect glitch tokens.", gradient: "radial-gradient(circle at top, #be123c, #1e1b4b)", url: "./games/spiderverse/index.html", cost: 60 },
+      { id: "pandora", cat: "scifi", franchise: "Avatar (Pandora)", title: "Pandora: Ikran Sky-Flight", desc: "Thread your banshee through floating vine gates and bond with glowing Eywa Woodsprites.", gradient: "radial-gradient(circle at top, #0d9488, #042f2e)", url: "./games/pandora/index.html", cost: 90 },
+      { id: "avengers", cat: "scifi", franchise: "Marvel Avengers", title: "360° Stark Tower Defense", desc: "Rotate your 360° Arc Core and collect all six Infinity Stones to trigger an Infinity Snap.", gradient: "radial-gradient(circle at top, #b45309, #450a0a)", url: "./games/avengers/index.html", cost: 125 },
+      { id: "pirates", cat: "fantasy", franchise: "Pirates of the Caribbean", title: "Black Pearl Cutlass Duel", desc: "Read enemy blade stances, parry High/Mid/Low strikes, and counter with lethal ripostes.", gradient: "radial-gradient(circle at top, #b45309, #090d1a)", url: "./games/pirates/index.html", cost: 160 },
+      { id: "hogwarts", cat: "fantasy", franchise: "Harry Potter", title: "Quidditch Seeker Chase", desc: "Dive and climb through Golden Goal Hoops, dodge Bludgers, and catch the Golden Snitch.", gradient: "radial-gradient(circle at top, #991b1b, #2e1065)", url: "./games/hp/index.html", cost: 200 },
+      { id: "strangerthings", cat: "scifi", franchise: "Stranger Things", title: "Hawkins 4-Lane Escape", desc: "Snap between 4 highway lanes to dodge Demogorgon Rifts and grab Eggo Waffles & Tapes.", gradient: "radial-gradient(circle at top, #991b1b, #09040e)", url: "./games/strangerthings/index.html", cost: 245 },
+      { id: "ghibli", cat: "fantasy", franchise: "Spirited Away", title: "Bathhouse Spirit Rush", desc: "Guide your soot-sprite tray to catch herbal bath tokens and star candies.", gradient: "radial-gradient(circle at top, #047857, #451a03)", url: "./games/ghibli/index.html", cost: 290 },
+      { id: "starwars", cat: "scifi", franchise: "Star Wars", title: "X-Wing Cockpit Trench Run", desc: "First-person cockpit targeting! Aim and fire quad-lasers at 3D TIE Fighters.", gradient: "radial-gradient(circle at top, #334155, #090d16)", url: "./games/starwars/index.html", cost: 340 },
+      { id: "avatar", cat: "fantasy", franchise: "Avatar: The Last Airbender", title: "Four Elements Bending", desc: "Master Water, Earth, Fire, and Air to counter incoming elemental attacks.", gradient: "radial-gradient(circle at top, #0369a1, #14532d)", url: "./games/atla/index.html", cost: 390 },
+      { id: "mario", cat: "fantasy", franchise: "Super Mario", title: "Mushroom Kingdom Dash", desc: "Leap over Warp Pipes, stomp Goombas, and collect gleaming gold coins.", gradient: "radial-gradient(circle at top, #dc2626, #1d4ed8)", url: "./games/mario/index.html", cost: 445 },
+      { id: "pokemon", cat: "fantasy", franchise: "Pokémon", title: "Poké-Catcher Safari", desc: "Throw Poké Balls in the tall grass to catch wild Pokémon and dodge Voltorbs.", gradient: "radial-gradient(circle at top, #15803d, #713f12)", url: "./games/pokemon/index.html", cost: 500 }
     ];
 
     let activeFilter = "all";
@@ -415,7 +415,6 @@
       document.getElementById("unlockedCount").textContent = unlocked.length;
       document.getElementById("rankDisplay").textContent = getScholarRank(unlocked.length);
 
-      // Render Shop
       const shopGrid = document.getElementById("shopGrid");
       shopGrid.innerHTML = "";
       UPGRADES.forEach(u => {
@@ -443,12 +442,11 @@
             StudyBank.buyUpgrade(btn.dataset.key);
             renderHub();
           } else {
-            alert(`Need ${cost - StudyBank.getCoins()} more Study Coins!`);
+            alert(`Need ${cost - StudyBank.getCoins()} more Study Coins! Head to Study Studio to earn more.`);
           }
         });
       });
 
-      // Render Games
       const grid = document.getElementById("gameGrid");
       grid.innerHTML = "";
 
