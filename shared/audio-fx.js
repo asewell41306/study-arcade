@@ -65,7 +65,6 @@ window.ArcadeFX = (function () {
         [0, 1.2], [392.00, 1.5], [0, 1.5]
       ]
     },
-    // Swashbuckling 6/8 Sea Shanty Reel (Pirates of the Caribbean)
     pirates: {
       tempo: 185,
       wave: "sawtooth",
@@ -158,14 +157,12 @@ window.ArcadeFX = (function () {
     osc.stop(now + duration);
   }
 
-  // Universal Progressive Difficulty Escalator
   function resetWave() {
     lastWave = 1;
     bannerTimer = 0;
   }
 
   function getWaveState(elapsedSeconds, score = 0) {
-    // Advances 1 wave every 15 seconds OR every 12 points
     const wave = 1 + Math.floor(elapsedSeconds / 15 + score / 12);
     if (wave > lastWave) {
       lastWave = wave;
@@ -226,8 +223,9 @@ window.ArcadeFX = (function () {
     getCoins: () => parseInt(localStorage.getItem("studyCoins") || "0", 10),
     getUpgrades: () => JSON.parse(localStorage.getItem("arcadeUpgrades") || "{}"),
     addCoins: (amt) => {
+      const scaled = Math.min(5, Math.max(1, Math.floor(amt * 0.35)));
       const mult = StudyBridge.getUpgrades().doubleCoins ? 2 : 1;
-      const earned = amt * mult;
+      const earned = scaled * mult;
       const total = StudyBridge.getCoins() + earned;
       localStorage.setItem("studyCoins", total);
       return { earned, total };
